@@ -98,7 +98,7 @@ void board_low_power(int mode);
 
 // USB config
 // Enable the HSI48 oscillator and route it to USB
-#define MICROPY_HW_RCC_HSI48_STATE      (RCC_HSI48_ON)
+
 #define MICROPY_HW_RCC_USB_CLKSOURCE    (RCC_USBCLKSOURCE_HSI48)
 
 #define MICROPY_HW_USB_FS           (1)
