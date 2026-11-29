@@ -40,7 +40,7 @@ typedef unsigned int mp_uint_t;     // must be pointer size
 #define MICROPY_HW_ROMFS_QSPI_SPIFLASH_OBJ      (&spi_bdev.spiflash)
 #define MICROPY_HW_ROMFS_ENABLE_PART0           (1)
 //test
-#define MICROPY_BOARD_ENTER_STANDBY
+//#define MICROPY_BOARD_ENTER_STANDBY
 
 // Flash storage config
 #define MICROPY_HW_SPIFLASH_ENABLE_CACHE    (1)
