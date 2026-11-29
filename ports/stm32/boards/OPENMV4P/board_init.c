@@ -21,6 +21,10 @@ void board_low_power(int mode) {
     mp_spiflash_deepsleep(&spi_bdev.spiflash, (mode != 0));
 }
 
+// روشن کردن برق دوربین در همان ابتدای بوت
+mp_hal_pin_config(&omv_pin_I1_GPIO, MP_HAL_PIN_MODE_OUTPUT, MP_HAL_PIN_PULL_NONE, 0);
+mp_hal_pin_write(&omv_pin_I1_GPIO, 1);
+
 void board_enter_bootloader(void) {
     *((uint32_t *) OMV_BOOTLOADER_MAGIC_ADDR) = OMV_BOOTLOADER_MAGIC_VALUE;
     NVIC_SystemReset();
