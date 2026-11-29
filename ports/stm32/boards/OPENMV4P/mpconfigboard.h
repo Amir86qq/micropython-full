@@ -26,8 +26,8 @@ typedef unsigned int mp_uint_t;     // must be pointer size
 #define MICROPY_HW_ENABLE_RNG       (1)
 #define MICROPY_HW_ENABLE_ADC       (1)
 #define MICROPY_HW_ENABLE_DAC       (1)
-//#define MICROPY_HW_ENABLE_SPI3      (1)
-#define MICROPY_HW_ENABLE_SPI2      (1)
+#define MICROPY_HW_ENABLE_SPI3      (1)
+//#define MICROPY_HW_ENABLE_SPI2      (1)
 #define MICROPY_HW_ENABLE_USB       (1)
 #define MICROPY_HW_HAS_FLASH        (1)
 #define MICROPY_HW_ENABLE_SERVO     (1)
@@ -64,8 +64,8 @@ void board_low_power(int mode);
 
 // UART1 config (PB14 و PB15)
 
-//#define MICROPY_HW_UART1_TX  (pin_B14)
-//#define MICROPY_HW_UART1_RX  (pin_B15)
+#define MICROPY_HW_UART1_TX  (pin_B14)
+#define MICROPY_HW_UART1_RX  (pin_B15)
 #define MICROPY_HW_UART_REPL        (1)
 #define MICROPY_HW_UART_REPL_BAUD   (115200)
 
