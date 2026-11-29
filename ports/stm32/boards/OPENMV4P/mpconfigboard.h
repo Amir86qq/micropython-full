@@ -64,8 +64,8 @@ void board_low_power(int mode);
 
 // UART1 config (PB14 و PB15)
 
-#define MICROPY_HW_UART1_TX  (pin_B14)
-#define MICROPY_HW_UART1_RX  (pin_B15)
+//#define MICROPY_HW_UART1_TX  (pin_B14)
+//#define MICROPY_HW_UART1_RX  (pin_B15)
 #define MICROPY_HW_UART_REPL        (1)
 #define MICROPY_HW_UART_REPL_BAUD   (115200)
 
