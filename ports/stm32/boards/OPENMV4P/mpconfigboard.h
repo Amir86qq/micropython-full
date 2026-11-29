@@ -39,6 +39,8 @@ typedef unsigned int mp_uint_t;     // must be pointer size
 #define MICROPY_HW_ROMFS_ENABLE_EXTERNAL_QSPI   (1)
 #define MICROPY_HW_ROMFS_QSPI_SPIFLASH_OBJ      (&spi_bdev.spiflash)
 #define MICROPY_HW_ROMFS_ENABLE_PART0           (1)
+//test
+#define MICROPY_BOARD_ENTER_STANDBY
 
 // Flash storage config
 #define MICROPY_HW_SPIFLASH_ENABLE_CACHE    (1)
@@ -59,13 +61,6 @@ void board_low_power(int mode);
 #define MICROPY_HW_CLK_PLLP         (2)
 #define MICROPY_HW_CLK_PLLQ         (16)
 #define MICROPY_HW_CLK_PLLR         (2)
-
-//#define MICROPY_HW_CLK_PLLM         (5)
-//#define MICROPY_HW_CLK_PLLN         (192)
-//#define MICROPY_HW_CLK_PLLP         (2)
-//#define MICROPY_HW_CLK_PLLQ         (20)
-//#define MICROPY_HW_CLK_PLLR         (2)
-
 
 // UART1 config (PB14 و PB15)
 
@@ -95,29 +90,10 @@ void board_low_power(int mode);
 
 
 
-
 // USB config
-// Enable the HSI48 oscillator and route it to USB
-
-#define MICROPY_HW_RCC_USB_CLKSOURCE    (RCC_USBCLKSOURCE_HSI48)
-
-#define MICROPY_HW_USB_FS           (1)
-#define MICROPY_HW_USB_HS           (0)
-#define MICROPY_HW_USB_HS_IN_FS     (0)
-#define MICROPY_HW_USB_MAIN_DEV     (USB_PHY_FS_ID)
-#define MICROPY_HW_USB_CDC_NUM      (2)
-#define MICROPY_HW_USB_MSC          (1)
-
-#define MICROPY_HW_USB_PRODUCT_FS_STRING          "STM32H7 Virtual Comm Port in FS Mode"
-#define MICROPY_HW_USB_INTERFACE_FS_STRING        "STM32H7 Interface"
-#define MICROPY_HW_USB_MSC_INQUIRY_PRODUCT_STRING "STM32H7 Flash   "
-
-
-
-// USB config
-//#define MICROPY_HW_USB_FS                   (1)
-//#define MICROPY_HW_USB_CDC_RX_DATA_SIZE     (512)
-//#define MICROPY_HW_USB_CDC_TX_DATA_SIZE     (512)
+#define MICROPY_HW_USB_FS                   (1)
+#define MICROPY_HW_USB_CDC_RX_DATA_SIZE     (512)
+#define MICROPY_HW_USB_CDC_TX_DATA_SIZE     (512)
 // #define MICROPY_HW_USB_VBUS_DETECT_PIN      (pin_A9)
 // 
 
@@ -240,12 +216,6 @@ extern struct _spi_bdev_t spi_bdev;
 #define MICROPY_HW_FMC_D15      (pin_D10)
 
 
-//#define MICROPY_HW_ANALOG_SWITCH_PC2    (SYSCFG_SWITCH_PC2_CLOSE)
-//#define MICROPY_HW_ANALOG_SWITCH_PC3    (SYSCFG_SWITCH_PC3_CLOSE)
-
-
-//#define MICROPY_HW_ANALOG_SWITCH_PC2    (SYSCFG_SWITCH_PC2_OPEN)
-//#define MICROPY_HW_ANALOG_SWITCH_PC3    (SYSCFG_SWITCH_PC3_OPEN)
 
 #define MICROPY_HW_USB_VID                      0x37C5
 #define MICROPY_HW_USB_PID                      0x124A
