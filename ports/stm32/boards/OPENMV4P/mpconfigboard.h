@@ -26,6 +26,7 @@ typedef unsigned int mp_uint_t;     // must be pointer size
 #define MICROPY_HW_ENABLE_RNG       (1)
 #define MICROPY_HW_ENABLE_ADC       (1)
 #define MICROPY_HW_ENABLE_DAC       (1)
+#define MICROPY_HW_ENABLE_SPI3      (1)
 //#define MICROPY_HW_ENABLE_SPI2      (1)
 #define MICROPY_HW_ENABLE_USB       (1)
 #define MICROPY_HW_HAS_FLASH        (1)
@@ -39,8 +40,7 @@ typedef unsigned int mp_uint_t;     // must be pointer size
 #define MICROPY_HW_ROMFS_ENABLE_EXTERNAL_QSPI   (1)
 #define MICROPY_HW_ROMFS_QSPI_SPIFLASH_OBJ      (&spi_bdev.spiflash)
 #define MICROPY_HW_ROMFS_ENABLE_PART0           (1)
-//test
-//#define MICROPY_BOARD_ENTER_STANDBY
+
 
 // Flash storage config
 #define MICROPY_HW_SPIFLASH_ENABLE_CACHE    (1)
@@ -83,10 +83,10 @@ void board_low_power(int mode);
 #define MICROPY_HW_I2C2_SDA (pin_H5)
 
 // SPI buses (SPI3 برای کارت SD)
-//#define MICROPY_HW_SPI3_NSS  (pin_I2)
-//#define MICROPY_HW_SPI3_SCK  (pin_B3)
-//#define MICROPY_HW_SPI3_MISO (pin_B4)
-//#define MICROPY_HW_SPI3_MOSI (pin_B5)
+#define MICROPY_HW_SPI3_NSS  (pin_I2)
+#define MICROPY_HW_SPI3_SCK  (pin_B3)
+#define MICROPY_HW_SPI3_MISO (pin_B4)
+#define MICROPY_HW_SPI3_MOSI (pin_B5)
 
 
 
