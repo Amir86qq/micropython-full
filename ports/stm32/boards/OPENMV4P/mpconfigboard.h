@@ -93,10 +93,31 @@ void board_low_power(int mode);
 //#define MICROPY_HW_SPI3_MISO (pin_B4)
 //#define MICROPY_HW_SPI3_MOSI (pin_B5)
 
+
+
+
 // USB config
-#define MICROPY_HW_USB_FS                   (1)
-#define MICROPY_HW_USB_CDC_RX_DATA_SIZE     (512)
-#define MICROPY_HW_USB_CDC_TX_DATA_SIZE     (512)
+// Enable the HSI48 oscillator and route it to USB
+#define MICROPY_HW_RCC_HSI48_STATE      (RCC_HSI48_ON)
+#define MICROPY_HW_RCC_USB_CLKSOURCE    (RCC_USBCLKSOURCE_HSI48)
+
+#define MICROPY_HW_USB_FS           (1)
+#define MICROPY_HW_USB_HS           (0)
+#define MICROPY_HW_USB_HS_IN_FS     (0)
+#define MICROPY_HW_USB_MAIN_DEV     (USB_PHY_FS_ID)
+#define MICROPY_HW_USB_CDC_NUM      (2)
+#define MICROPY_HW_USB_MSC          (1)
+
+#define MICROPY_HW_USB_PRODUCT_FS_STRING          "STM32H7 Virtual Comm Port in FS Mode"
+#define MICROPY_HW_USB_INTERFACE_FS_STRING        "STM32H7 Interface"
+#define MICROPY_HW_USB_MSC_INQUIRY_PRODUCT_STRING "STM32H7 Flash   "
+
+
+
+// USB config
+//#define MICROPY_HW_USB_FS                   (1)
+//#define MICROPY_HW_USB_CDC_RX_DATA_SIZE     (512)
+//#define MICROPY_HW_USB_CDC_TX_DATA_SIZE     (512)
 // #define MICROPY_HW_USB_VBUS_DETECT_PIN      (pin_A9)
 // 
 
