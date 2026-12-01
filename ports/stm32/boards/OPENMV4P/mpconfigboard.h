@@ -151,13 +151,13 @@ extern struct _spi_bdev_t spi_bdev;
 #define MICROPY_HW_SDRAM_CAS_LATENCY        2
 #define MICROPY_HW_SDRAM_FREQUENCY_KHZ      (100000)
 
-#define MICROPY_HW_SDRAM_TIMING_TMRD        (3)
-#define MICROPY_HW_SDRAM_TIMING_TXSR        (10)
+#define MICROPY_HW_SDRAM_TIMING_TMRD        (2)
+#define MICROPY_HW_SDRAM_TIMING_TXSR        (8)
 #define MICROPY_HW_SDRAM_TIMING_TRAS        (6)
-#define MICROPY_HW_SDRAM_TIMING_TRC         (9)
-#define MICROPY_HW_SDRAM_TIMING_TWR         (4)
-#define MICROPY_HW_SDRAM_TIMING_TRP         (3)
-#define MICROPY_HW_SDRAM_TIMING_TRCD        (3)
+#define MICROPY_HW_SDRAM_TIMING_TRC         (7)
+#define MICROPY_HW_SDRAM_TIMING_TWR         (3)
+#define MICROPY_HW_SDRAM_TIMING_TRP         (2)
+#define MICROPY_HW_SDRAM_TIMING_TRCD        (2)
 
 // SDRAM 16-bit
 #define MICROPY_HW_SDRAM_ROW_BITS_NUM       13
