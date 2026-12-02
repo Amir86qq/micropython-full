@@ -156,8 +156,8 @@ extern struct _spi_bdev_t spi_bdev;
 #define MICROPY_HW_SDRAM_TIMING_TRAS        (5)
 #define MICROPY_HW_SDRAM_TIMING_TRC         (7)
 #define MICROPY_HW_SDRAM_TIMING_TWR         (3)
-#define MICROPY_HW_SDRAM_TIMING_TRP         (3)
-#define MICROPY_HW_SDRAM_TIMING_TRCD        (3)
+#define MICROPY_HW_SDRAM_TIMING_TRP         (2)
+#define MICROPY_HW_SDRAM_TIMING_TRCD        (2)
 
 // SDRAM 16-bit
 #define MICROPY_HW_SDRAM_ROW_BITS_NUM       13
