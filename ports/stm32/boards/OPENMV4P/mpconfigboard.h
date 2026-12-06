@@ -157,19 +157,25 @@ extern struct _spi_bdev_t spi_bdev;
 // Optimized for 80MHz (12.5ns period) for maximum stability on custom PCBs
 // -----------------------------------------------------------------------------
 
-// Timing configuration for 80MHz (12.5ns period)
+
+// -----------------------------------------------------------------------------
+// SDRAM Configuration (MT48LC16M16A2P-75)
+// Optimized for 100MHz with higher safety margins for custom boards
+// -----------------------------------------------------------------------------
+
+// Timing configuration for 200MHz/2=100MHz (10ns period)
 #define MICROPY_HW_SDRAM_CLOCK_PERIOD       2
 #define MICROPY_HW_SDRAM_CAS_LATENCY        2
-#define MICROPY_HW_SDRAM_FREQUENCY_KHZ      (80000) // 👈 کاهش به 80MHz
+#define MICROPY_HW_SDRAM_FREQUENCY_KHZ      (100000)
 
-// 👇 تنظیمات زمان‌بندی بازمحاسبه‌شده برای 12.5ns
-#define MICROPY_HW_SDRAM_TIMING_TMRD        (2)  // 25ns  (Datasheet min: 12ns)
-#define MICROPY_HW_SDRAM_TIMING_TXSR        (8)  // 100ns (Datasheet min: 70ns)
-#define MICROPY_HW_SDRAM_TIMING_TRAS        (4)  // 50ns  (Datasheet min: 42ns)
-#define MICROPY_HW_SDRAM_TIMING_TRC         (6)  // 75ns  (Datasheet min: 60ns)
-#define MICROPY_HW_SDRAM_TIMING_TWR         (2)  // 25ns  (Datasheet min: 15ns)
-#define MICROPY_HW_SDRAM_TIMING_TRP         (2)  // 25ns  (Datasheet min: 20ns)
-#define MICROPY_HW_SDRAM_TIMING_TRCD        (2)  // 25ns  (Datasheet min: 20ns)
+// 👇 تنظیمات با حاشیه اطمینان بالاتر (افزایش یک واحدی نسبت به قبل)
+#define MICROPY_HW_SDRAM_TIMING_TMRD        (3)  // Mode Register Set to Command delay
+#define MICROPY_HW_SDRAM_TIMING_TXSR        (9)  // Exit Self Refresh to Active delay
+#define MICROPY_HW_SDRAM_TIMING_TRAS        (6)  // Active to Precharge delay (حداقل 42ns نیاز دارد)
+#define MICROPY_HW_SDRAM_TIMING_TRC         (8)  // Active to Active/Auto Refresh delay
+#define MICROPY_HW_SDRAM_TIMING_TWR         (4)  // Write Recovery time
+#define MICROPY_HW_SDRAM_TIMING_TRP         (3)  // Precharge to Active delay (حداقل 20ns نیاز دارد)
+#define MICROPY_HW_SDRAM_TIMING_TRCD        (3)  // Active to Read/Write delay (حداقل 20ns نیاز دارد)
 
 // SDRAM 16-bit Hardware Specs
 #define MICROPY_HW_SDRAM_ROW_BITS_NUM       13
@@ -184,7 +190,7 @@ extern struct _spi_bdev_t spi_bdev;
 
 #define MICROPY_HW_SDRAM_AUTOREFRESH_NUM    (8)
 #define MICROPY_HW_SDRAM_BURST_LENGTH       1
-#define MICROPY_HW_SDRAM_REFRESH_RATE       (64) // ms
+#define MICROPY_HW_SDRAM_REFRESH_RATE       (32) // ms
 
 
 // FMC Pins 
