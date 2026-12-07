@@ -66,7 +66,9 @@ bool sdram_init(void) {
     FMC_SDRAM_CommandTypeDef command;
 
     __HAL_RCC_FMC_CLK_ENABLE();
-
+//test
+    FMC_Bank1_R->BTCR[0] = 0x000030D2;
+//
     #if MICROPY_HW_FMC_SWAP_BANKS
     HAL_SetFMCMemorySwappingConfig(FMC_SWAPBMAP_SDRAM_SRAM);
     #endif
