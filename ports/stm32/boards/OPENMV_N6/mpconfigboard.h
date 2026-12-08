@@ -137,22 +137,22 @@
 #define MICROPY_HW_USB_PID_CDC_MSC_HID  (MICROPY_HW_USB_PID)
 
 // Ethernet (RGMII)
-#define NETWORK_LAN_PHY                         (ETH_PHY_RTL8211)
-#define MICROPY_HW_ETH_MDC                      (pin_D1)
-#define MICROPY_HW_ETH_MDIO                     (pin_D12)
-#define MICROPY_HW_ETH_RGMII_CLK125             (pin_F2)
-#define MICROPY_HW_ETH_RGMII_GTX_CLK            (pin_F0)
-#define MICROPY_HW_ETH_RGMII_TXD0               (pin_F12)
-#define MICROPY_HW_ETH_RGMII_TXD1               (pin_F13)
-#define MICROPY_HW_ETH_RGMII_TXD2               (pin_G3)
-#define MICROPY_HW_ETH_RGMII_TXD3               (pin_G4)
-#define MICROPY_HW_ETH_RGMII_TX_CTL             (pin_F11)
-#define MICROPY_HW_ETH_RGMII_RX_CLK             (pin_F7)
-#define MICROPY_HW_ETH_RGMII_RXD0               (pin_F14)
-#define MICROPY_HW_ETH_RGMII_RXD1               (pin_F15)
-#define MICROPY_HW_ETH_RGMII_RXD2               (pin_F8)
-#define MICROPY_HW_ETH_RGMII_RXD3               (pin_F9)
-#define MICROPY_HW_ETH_RGMII_RX_CTL             (pin_F10)
+//#define NETWORK_LAN_PHY                         (ETH_PHY_RTL8211)
+//#define MICROPY_HW_ETH_MDC                      (pin_D1)
+//#define MICROPY_HW_ETH_MDIO                     (pin_D12)
+//#define MICROPY_HW_ETH_RGMII_CLK125             (pin_F2)
+//#define MICROPY_HW_ETH_RGMII_GTX_CLK            (pin_F0)
+//#define MICROPY_HW_ETH_RGMII_TXD0               (pin_F12)
+//#define MICROPY_HW_ETH_RGMII_TXD1               (pin_F13)
+//#define MICROPY_HW_ETH_RGMII_TXD2               (pin_G3)
+//#define MICROPY_HW_ETH_RGMII_TXD3               (pin_G4)
+//#define MICROPY_HW_ETH_RGMII_TX_CTL             (pin_F11)
+//#define MICROPY_HW_ETH_RGMII_RX_CLK             (pin_F7)
+//#define MICROPY_HW_ETH_RGMII_RXD0               (pin_F14)
+//#define MICROPY_HW_ETH_RGMII_RXD1               (pin_F15
+//#define MICROPY_HW_ETH_RGMII_RXD2               (pin_F8)
+//#define MICROPY_HW_ETH_RGMII_RXD3               (pin_F9)
+//#define MICROPY_HW_ETH_RGMII_RX_CTL             (pin_F10)
 
 // CYW43 WiFi/BT
 #define CYW43_CHIPSET_FIRMWARE_INCLUDE_FILE     "lib/cyw43-driver/firmware/w43439_sdio_1yn_7_95_59_combined.h"
@@ -208,42 +208,42 @@
 #define MICROPY_HW_FMC_SDCKE0   (pin_E15)
 #define MICROPY_HW_FMC_SDNE0    (pin_E14)
 #define MICROPY_HW_FMC_SDNWE    (pin_E11)
-#define MICROPY_HW_FMC_SDCLK    (pin_D9) // Example - verify
+#define MICROPY_HW_FMC_SDCLK    (pin_D9) 
 #define MICROPY_HW_FMC_SDNCAS   (pin_E13)
 #define MICROPY_HW_FMC_SDNRAS   (pin_E12)
-#define MICROPY_HW_FMC_BA0      (pin_E9) // Example - verify
-#define MICROPY_HW_FMC_BA1      (pin_E10) // Example - verify
-#define MICROPY_HW_FMC_NBL0     (pin_D8) // Example - verify
-#define MICROPY_HW_FMC_NBL1     (pin_B3) // Example - verify
-#define MICROPY_HW_FMC_A0       (pin_D2) // Example - verify
-#define MICROPY_HW_FMC_A1       (pin_D6) // Example - verify
-#define MICROPY_HW_FMC_A2       (pin_D7) // Example - verify
-#define MICROPY_HW_FMC_A3       (pin_D10) // Example - verify
-#define MICROPY_HW_FMC_A4       (pin_E7) // Example - verify
-#define MICROPY_HW_FMC_A5       (pin_D12) // Example - verify
-#define MICROPY_HW_FMC_A6       (pin_D0) // Example - verify
-#define MICROPY_HW_FMC_A7       (pin_D1) // Example - verify
-#define MICROPY_HW_FMC_A8       (pin_D15) // Example - verify
-#define MICROPY_HW_FMC_A9       (pin_D14) // Example - verify
-#define MICROPY_HW_FMC_A10      (pin_D3) // Example - verify
-#define MICROPY_HW_FMC_A11      (pin_D4) // Example - verify
-#define MICROPY_HW_FMC_A12      (pin_E8) // Example - verify
-#define MICROPY_HW_FMC_D0       (pin_B15) // Primary Interface
-#define MICROPY_HW_FMC_D1       (pin_B8)  // Primary Interface
-#define MICROPY_HW_FMC_D2       (pin_B2)  // Primary Interface
-#define MICROPY_HW_FMC_D3       (pin_B9)  // Primary Interface
-#define MICROPY_HW_FMC_D4       (pin_D13) // Primary Interface
-#define MICROPY_HW_FMC_D5       (pin_B13) // Primary Interface
-#define MICROPY_HW_FMC_D6       (pin_D5)  // Primary Interface
-#define MICROPY_HW_FMC_D7       (pin_B14) // Primary Interface
-#define MICROPY_HW_FMC_D8       (pin_D11) // Primary Interface
-#define MICROPY_HW_FMC_D9       (pin_E0)  // Primary Interface
-#define MICROPY_HW_FMC_D10      (pin_E1)  // Primary Interface
-#define MICROPY_HW_FMC_D11      (pin_E2)  // Primary Interface
-#define MICROPY_HW_FMC_D12      (pin_E3)  // Primary Interface
-#define MICROPY_HW_FMC_D13      (pin_B0)  // Primary Interface
-#define MICROPY_HW_FMC_D14      (pin_B6)  // Primary Interface
-#define MICROPY_HW_FMC_D15      (pin_B7)  // Primary Interface
+#define MICROPY_HW_FMC_BA0      (pin_E9) 
+#define MICROPY_HW_FMC_BA1      (pin_E10) 
+#define MICROPY_HW_FMC_NBL0     (pin_D8) 
+#define MICROPY_HW_FMC_NBL1     (pin_B3) 
+#define MICROPY_HW_FMC_A0       (pin_D2)
+#define MICROPY_HW_FMC_A1       (pin_D6) 
+#define MICROPY_HW_FMC_A2       (pin_D7) 
+#define MICROPY_HW_FMC_A3       (pin_D10) 
+#define MICROPY_HW_FMC_A4       (pin_E7) 
+#define MICROPY_HW_FMC_A5       (pin_D12) 
+#define MICROPY_HW_FMC_A6       (pin_D0) 
+#define MICROPY_HW_FMC_A7       (pin_D1) 
+#define MICROPY_HW_FMC_A8       (pin_D15) 
+#define MICROPY_HW_FMC_A9       (pin_D14) 
+#define MICROPY_HW_FMC_A10      (pin_D3) 
+#define MICROPY_HW_FMC_A11      (pin_D4) 
+#define MICROPY_HW_FMC_A12      (pin_E8) 
+#define MICROPY_HW_FMC_D0       (pin_B15) 
+#define MICROPY_HW_FMC_D1       (pin_B8)  
+#define MICROPY_HW_FMC_D2       (pin_B2) 
+#define MICROPY_HW_FMC_D3       (pin_B9)  
+#define MICROPY_HW_FMC_D4       (pin_D13)
+#define MICROPY_HW_FMC_D5       (pin_B13) 
+#define MICROPY_HW_FMC_D6       (pin_D5)  
+#define MICROPY_HW_FMC_D7       (pin_B14) 
+#define MICROPY_HW_FMC_D8       (pin_D11) 
+#define MICROPY_HW_FMC_D9       (pin_E0)  
+#define MICROPY_HW_FMC_D10      (pin_E1)  
+#define MICROPY_HW_FMC_D11      (pin_E2)  
+#define MICROPY_HW_FMC_D12      (pin_E3)  
+#define MICROPY_HW_FMC_D13      (pin_B0)  
+#define MICROPY_HW_FMC_D14      (pin_B6)  
+#define MICROPY_HW_FMC_D15      (pin_B7)  
 
 /******************************************************************************/
 // Bootloader configuration
