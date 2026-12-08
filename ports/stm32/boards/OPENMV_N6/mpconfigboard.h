@@ -5,7 +5,7 @@
  */
 
 #define MICROPY_HW_BOARD_NAME       "OpenMV N6 with SDRAM"
-#define MICROPY_HW_MCU_NAME         "STM32N647L0"
+#define MICROPY_HW_MCU_NAME         "STM32N657X0"
 #define MICROPY_PY_SYS_PLATFORM     "OpenMV-N6-SDRAM"
 
 // Core features
