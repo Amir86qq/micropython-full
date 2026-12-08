@@ -116,13 +116,13 @@
 #define MICROPY_HW_SDCARD_DETECT_PRESENT    (GPIO_PIN_RESET)
 
 // WiFi SDMMC
-#define MICROPY_HW_SDIO_SDMMC       (2)
-#define MICROPY_HW_SDIO_CK          (pyb_pin_WL_SDIO_CK)
-#define MICROPY_HW_SDIO_CMD         (pyb_pin_WL_SDIO_CMD)
-#define MICROPY_HW_SDIO_D0          (pyb_pin_WL_SDIO_D0)
-#define MICROPY_HW_SDIO_D1          (pyb_pin_WL_SDIO_D1)
-#define MICROPY_HW_SDIO_D2          (pyb_pin_WL_SDIO_D2)
-#define MICROPY_HW_SDIO_D3          (pyb_pin_WL_SDIO_D3)
+//#define MICROPY_HW_SDIO_SDMMC       (2)
+//#define MICROPY_HW_SDIO_CK          (pyb_pin_WL_SDIO_CK)
+//#define MICROPY_HW_SDIO_CMD         (pyb_pin_WL_SDIO_CMD)
+//#define MICROPY_HW_SDIO_D0          (pyb_pin_WL_SDIO_D0)
+//#define MICROPY_HW_SDIO_D1          (pyb_pin_WL_SDIO_D1)
+//#define MICROPY_HW_SDIO_D2          (pyb_pin_WL_SDIO_D2)
+//#define MICROPY_HW_SDIO_D3          (pyb_pin_WL_SDIO_D3)
 
 // USB
 #define MICROPY_HW_USB_HS           (1)
