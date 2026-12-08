@@ -208,26 +208,26 @@
 #define MICROPY_HW_FMC_SDCKE0   (pin_E15)
 #define MICROPY_HW_FMC_SDNE0    (pin_E14)
 #define MICROPY_HW_FMC_SDNWE    (pin_E11)
-#define MICROPY_HW_FMC_SDCLK    (pin_G8) // Example - verify
+#define MICROPY_HW_FMC_SDCLK    (pin_D9) // Example - verify
 #define MICROPY_HW_FMC_SDNCAS   (pin_E13)
 #define MICROPY_HW_FMC_SDNRAS   (pin_E12)
-#define MICROPY_HW_FMC_BA0      (pin_G4) // Example - verify
-#define MICROPY_HW_FMC_BA1      (pin_G5) // Example - verify
-#define MICROPY_HW_FMC_NBL0     (pin_E0) // Example - verify
-#define MICROPY_HW_FMC_NBL1     (pin_E1) // Example - verify
-#define MICROPY_HW_FMC_A0       (pin_F0) // Example - verify
-#define MICROPY_HW_FMC_A1       (pin_F1) // Example - verify
-#define MICROPY_HW_FMC_A2       (pin_F2) // Example - verify
-#define MICROPY_HW_FMC_A3       (pin_F3) // Example - verify
-#define MICROPY_HW_FMC_A4       (pin_F4) // Example - verify
-#define MICROPY_HW_FMC_A5       (pin_F5) // Example - verify
-#define MICROPY_HW_FMC_A6       (pin_F12) // Example - verify
-#define MICROPY_HW_FMC_A7       (pin_F13) // Example - verify
-#define MICROPY_HW_FMC_A8       (pin_F14) // Example - verify
-#define MICROPY_HW_FMC_A9       (pin_F15) // Example - verify
-#define MICROPY_HW_FMC_A10      (pin_G0) // Example - verify
-#define MICROPY_HW_FMC_A11      (pin_G1) // Example - verify
-#define MICROPY_HW_FMC_A12      (pin_G2) // Example - verify
+#define MICROPY_HW_FMC_BA0      (pin_E9) // Example - verify
+#define MICROPY_HW_FMC_BA1      (pin_E10) // Example - verify
+#define MICROPY_HW_FMC_NBL0     (pin_D8) // Example - verify
+#define MICROPY_HW_FMC_NBL1     (pin_B3) // Example - verify
+#define MICROPY_HW_FMC_A0       (pin_D2) // Example - verify
+#define MICROPY_HW_FMC_A1       (pin_D6) // Example - verify
+#define MICROPY_HW_FMC_A2       (pin_D7) // Example - verify
+#define MICROPY_HW_FMC_A3       (pin_D10) // Example - verify
+#define MICROPY_HW_FMC_A4       (pin_E7) // Example - verify
+#define MICROPY_HW_FMC_A5       (pin_D12) // Example - verify
+#define MICROPY_HW_FMC_A6       (pin_D0) // Example - verify
+#define MICROPY_HW_FMC_A7       (pin_D1) // Example - verify
+#define MICROPY_HW_FMC_A8       (pin_D15) // Example - verify
+#define MICROPY_HW_FMC_A9       (pin_D14) // Example - verify
+#define MICROPY_HW_FMC_A10      (pin_D3) // Example - verify
+#define MICROPY_HW_FMC_A11      (pin_D4) // Example - verify
+#define MICROPY_HW_FMC_A12      (pin_E8) // Example - verify
 #define MICROPY_HW_FMC_D0       (pin_B15) // Primary Interface
 #define MICROPY_HW_FMC_D1       (pin_B8)  // Primary Interface
 #define MICROPY_HW_FMC_D2       (pin_B2)  // Primary Interface
