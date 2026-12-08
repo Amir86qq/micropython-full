@@ -2,8 +2,8 @@
 USE_MBOOT ?= 1
 
 MCU_SERIES = n6
-CMSIS_MCU = STM32N647xx
-AF_FILE = boards/stm32n647_af.csv
+CMSIS_MCU = STM32N657xx
+AF_FILE = boards/stm32n657_af.csv
 ifeq ($(BUILDING_MBOOT),1)
 SYSTEM_FILE = $(STM32LIB_CMSIS_BASE)/Source/Templates/system_stm32$(MCU_SERIES)xx_fsbl.o
 else
