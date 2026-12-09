@@ -131,10 +131,32 @@
 
 // Ethernet via RGMII (Disabled)
 //#define NETWORK_LAN_PHY                         (ETH_PHY_RTL8211)
-// ... (بقیه خطوط اترنت کامنت شده باقی می‌مانند)
+//#define MICROPY_HW_ETH_MDC                      (pin_D1)
+//#define MICROPY_HW_ETH_MDIO                     (pin_D12)
+//#define MICROPY_HW_ETH_RGMII_CLK125             (pin_F2)
+//#define MICROPY_HW_ETH_RGMII_GTX_CLK            (pin_F0)
+//#define MICROPY_HW_ETH_RGMII_TXD0               (pin_F12)
+//#define MICROPY_HW_ETH_RGMII_TXD1               (pin_F13)
+//#define MICROPY_HW_ETH_RGMII_TXD2               (pin_G3)
+//#define MICROPY_HW_ETH_RGMII_TXD3               (pin_G4)
+//#define MICROPY_HW_ETH_RGMII_TX_CTL             (pin_F11)
+//#define MICROPY_HW_ETH_RGMII_RX_CLK             (pin_F7)
+//#define MICROPY_HW_ETH_RGMII_RXD0               (pin_F14)
+//#define MICROPY_HW_ETH_RGMII_RXD1               (pin_F15)
+//#define MICROPY_HW_ETH_RGMII_RXD2               (pin_F8)
+//#define MICROPY_HW_ETH_RGMII_RXD3               (pin_F9)
+//#define MICROPY_HW_ETH_RGMII_RX_CTL             (pin_F10)
 
 // Murata 1YN configuration (Disabled)
-// ... (بقیه خطوط وای فای کامنت شده باقی می‌مانند)
+//#define CYW43_CHIPSET_FIRMWARE_INCLUDE_FILE     "lib/cyw43-driver/firmware/w43439_sdio_1yn_7_95_59_combined.h"
+//#define CYW43_WIFI_NVRAM_INCLUDE_FILE           "lib/cyw43-driver/firmware/wifi_nvram_1yn.h"
+//#define CYW43_BT_FIRMWARE_INCLUDE_FILE          "lib/cyw43-driver/firmware/cyw43_btfw_1yn.h"
+
+// Bluetooth config (Disabled)
+//#define MICROPY_HW_BLE_UART_ID                  (PYB_UART_2)
+//#define MICROPY_HW_BLE_UART_BAUDRATE            (115200)
+//#define MICROPY_HW_BLE_UART_BAUDRATE_SECONDARY  (3000000)
+//#define MICROPY_HW_BLE_UART_BAUDRATE_DOWNLOAD_FIRMWARE (3000000)
 
 // USB CDC config
 #define CFG_TUD_CDC_EP_BUFSIZE  (4096)
@@ -243,7 +265,7 @@
 // Function and variable declarations
 
 extern const struct _mp_spiflash_config_t spiflash_config;
-extern struct _spi_bdev_struct spi_bdev; // اصلاح تایپ (اگر کامپایلر خطا داد به struct _spi_bdev_t تغییر دهید)
+extern spi_bdev_t spi_bdev; // 🔥 اصلاح شد: استفاده از نوع داده صحیح برای جلوگیری از خطای کامپایلر
 
 void mboot_board_early_init(void);
 void mboot_board_entry_init(void);
