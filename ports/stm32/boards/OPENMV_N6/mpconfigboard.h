@@ -1,5 +1,5 @@
-#define MICROPY_HW_BOARD_NAME       "OpenMV N6"
-#define MICROPY_HW_MCU_NAME         "STM32N657X0"
+#define MICROPY_HW_BOARD_NAME       "OpenMV N647 Custom"
+#define MICROPY_HW_MCU_NAME         "STM32N647L0"
 
 #define MICROPY_GC_STACK_ENTRY_TYPE uint32_t
 #define MICROPY_ALLOC_GC_STACK_SIZE (128)
@@ -35,7 +35,7 @@
 #define MICROPY_HW_RTC_USE_US       (1)
 
 // External SPI flash.
-#define MICROPY_HW_XSPIFLASH_SIZE_BITS_LOG2 (28) // 256Mbit
+#define MICROPY_HW_XSPIFLASH_SIZE_BITS_LOG2 (28) // 256Mbit (32MB W25Q256)
 
 // ROMFS config
 #define MICROPY_HW_ROMFS_ENABLE_EXTERNAL_XSPI (1)
@@ -136,7 +136,7 @@
 #define MICROPY_HW_USB_PID_CDC_HID  (MICROPY_HW_USB_PID)
 #define MICROPY_HW_USB_PID_CDC_MSC_HID  (MICROPY_HW_USB_PID)
 
-// Ethernet via RGMII
+// Ethernet via RGMII (Disabled for custom board)
 //#define NETWORK_LAN_PHY                         (ETH_PHY_RTL8211)
 //#define MICROPY_HW_ETH_MDC                      (pin_D1)
 //#define MICROPY_HW_ETH_MDIO                     (pin_D12)
@@ -154,12 +154,12 @@
 //#define MICROPY_HW_ETH_RGMII_RXD3               (pin_F9)
 //#define MICROPY_HW_ETH_RGMII_RX_CTL             (pin_F10)
 
-// Murata 1YN configuration
+// Murata 1YN configuration (Disabled for custom board)
 //#define CYW43_CHIPSET_FIRMWARE_INCLUDE_FILE     "lib/cyw43-driver/firmware/w43439_sdio_1yn_7_95_59_combined.h"
 //#define CYW43_WIFI_NVRAM_INCLUDE_FILE           "lib/cyw43-driver/firmware/wifi_nvram_1yn.h"
 //#define CYW43_BT_FIRMWARE_INCLUDE_FILE          "lib/cyw43-driver/firmware/cyw43_btfw_1yn.h"
 
-// Bluetooth config
+// Bluetooth config (Disabled for custom board)
 //#define MICROPY_HW_BLE_UART_ID                  (PYB_UART_2)
 //#define MICROPY_HW_BLE_UART_BAUDRATE            (115200)
 //#define MICROPY_HW_BLE_UART_BAUDRATE_SECONDARY  (3000000)
