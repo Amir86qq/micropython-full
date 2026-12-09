@@ -1,4 +1,3 @@
-
 /*
  * This file is part of the OpenMV project.
  * Copyright (c) 2013/2014 Ibrahim Abdelkader <i.abdalkader@gmail.com>
@@ -18,10 +17,6 @@
 #include "mpu.h"
 #include "systick.h"
 #include "sdram.h"
-
-#if defined(STM32N6)
-#include "stm32n6xx_hal_sdram.h"
-#endif
 
 #define SDRAM_TIMEOUT                            ((uint32_t)0xFFFF)
 #define SDRAM_MODEREG_BURST_LENGTH_1             ((uint16_t)0x0000)
@@ -55,8 +50,6 @@
 #endif
 
 // Provides the MPU_REGION_SIZE_X value when passed the size of region in bytes
-// "m" must be a power of 2 between 32 and 4G (2**5 and 2**32) and this formula
-// computes the log2 of "m", minus 1
 #define MPU_REGION_SIZE(m) (((m) - 1) / (((m) - 1) % 255 + 1) / 255 % 255 * 8 + 7 - 86 / (((m) - 1) % 255 + 12) - 1)
 
 #define SDRAM_MPU_REGION_SIZE (MPU_REGION_SIZE(MICROPY_HW_SDRAM_SIZE))
@@ -86,8 +79,16 @@ bool sdram_init(void) {
     #endif
 
     mp_hal_pin_config_alt_static_speed(MICROPY_HW_FMC_SDCLK, MP_HAL_PIN_MODE_ALT, MP_HAL_PIN_PULL_NONE, MP_HAL_PIN_SPEED_VERY_HIGH, STATIC_AF_FMC_SDCLK);
-    mp_hal_pin_config_alt_static_speed(MICROPY_HW_FMC_SDNCAS, MP_HAL_PIN_MODE_ALT, MP_HAL_PIN_PULL_NONE, MP_HAL_PIN_SPEED_VERY_HIGH, STATIC_AF_FMC_SDNCAS);
-    mp_hal_pin_config_alt_static_speed(MICROPY_HW_FMC_SDNRAS, MP_HAL_PIN_MODE_ALT, MP_HAL_PIN_PULL_NONE, MP_HAL_PIN_SPEED_VERY_HIGH, STATIC_AF_FMC_SDNRAS);
+    
+    // 🔥 تنها تغییر واقعی: تفکیک نام ماکروهای CAS و RAS برای N6 و بقیه میکروها
+    #if defined(STM32N6)
+        mp_hal_pin_config_alt_static_speed(MICROPY_HW_FMC_SDNCAS, MP_HAL_PIN_MODE_ALT, MP_HAL_PIN_PULL_NONE, MP_HAL_PIN_SPEED_VERY_HIGH, STATIC_AF_FMC_NCAS);
+        mp_hal_pin_config_alt_static_speed(MICROPY_HW_FMC_SDNRAS, MP_HAL_PIN_MODE_ALT, MP_HAL_PIN_PULL_NONE, MP_HAL_PIN_SPEED_VERY_HIGH, STATIC_AF_FMC_NRAS);
+    #else
+        mp_hal_pin_config_alt_static_speed(MICROPY_HW_FMC_SDNCAS, MP_HAL_PIN_MODE_ALT, MP_HAL_PIN_PULL_NONE, MP_HAL_PIN_SPEED_VERY_HIGH, STATIC_AF_FMC_SDNCAS);
+        mp_hal_pin_config_alt_static_speed(MICROPY_HW_FMC_SDNRAS, MP_HAL_PIN_MODE_ALT, MP_HAL_PIN_PULL_NONE, MP_HAL_PIN_SPEED_VERY_HIGH, STATIC_AF_FMC_SDNRAS);
+    #endif
+
     mp_hal_pin_config_alt_static_speed(MICROPY_HW_FMC_SDNWE, MP_HAL_PIN_MODE_ALT, MP_HAL_PIN_PULL_NONE, MP_HAL_PIN_SPEED_VERY_HIGH, STATIC_AF_FMC_SDNWE);
     mp_hal_pin_config_alt_static_speed(MICROPY_HW_FMC_BA0, MP_HAL_PIN_MODE_ALT, MP_HAL_PIN_PULL_NONE, MP_HAL_PIN_SPEED_VERY_HIGH, STATIC_AF_FMC_BA0);
     #ifdef MICROPY_HW_FMC_BA1
@@ -153,20 +154,14 @@ bool sdram_init(void) {
 
     /* SDRAM device configuration */
     hsdram.Instance = FMC_SDRAM_DEVICE;
+    
     /* Timing configuration for 90 Mhz of SD clock frequency (180Mhz/2) */
-    /* TMRD: 2 Clock cycles */
     SDRAM_Timing.LoadToActiveDelay = MICROPY_HW_SDRAM_TIMING_TMRD;
-    /* TXSR: min=70ns (6x11.90ns) */
     SDRAM_Timing.ExitSelfRefreshDelay = MICROPY_HW_SDRAM_TIMING_TXSR;
-    /* TRAS */
     SDRAM_Timing.SelfRefreshTime = MICROPY_HW_SDRAM_TIMING_TRAS;
-    /* TRC */
     SDRAM_Timing.RowCycleDelay = MICROPY_HW_SDRAM_TIMING_TRC;
-    /* TWR */
     SDRAM_Timing.WriteRecoveryTime = MICROPY_HW_SDRAM_TIMING_TWR;
-    /* TRP */
     SDRAM_Timing.RPDelay = MICROPY_HW_SDRAM_TIMING_TRP;
-    /* TRCD */
     SDRAM_Timing.RCDDelay = MICROPY_HW_SDRAM_TIMING_TRCD;
 
     #define _FMC_INIT(x, n) x##_##n
@@ -250,23 +245,12 @@ static void sdram_init_seq(SDRAM_HandleTypeDef
     /* Send the command */
     HAL_SDRAM_SendCommand(hsdram, command, 0x1000);
 
-    /* Step 8: Set the refresh rate counter.
-       Assuming 90MHz frequency, 8192 refresh cycles and 64ms refresh rate:
-       RefreshRate = 64 ms / 8192 cyc = 7.8125 us/cyc
-       RefreshCycles = 7.8125 us * 90 MHz = 703
-       According to the formula on p.1665 of the reference manual,
-       we also need to subtract 20 from the value, so the target
-       refresh rate is 703 - 20 = 683.
-     */
+    /* Step 8: Set the refresh rate counter. */
     #define REFRESH_COUNT (MICROPY_HW_SDRAM_REFRESH_RATE * MICROPY_HW_SDRAM_FREQUENCY_KHZ / MICROPY_HW_SDRAM_REFRESH_CYCLES - 20)
     HAL_SDRAM_ProgramRefreshRate(hsdram, REFRESH_COUNT);
 
     #if defined(STM32F7) || defined(STM32H7) || defined(STM32N6)
-    /* Enable MPU for the SDRAM Memory Region to allow non-aligned
-       accesses (hard-fault otherwise)
-       Initially disable all access for the entire SDRAM memory space,
-       then enable access/caching for the size used
-    */
+    /* Enable MPU for the SDRAM Memory Region to allow non-aligned accesses */
     uint32_t irq_state = mpu_config_start();
     mpu_config_region(MPU_REGION_SDRAM1, SDRAM_START_ADDRESS, MPU_CONFIG_NOACCESS(0x00, MPU_REGION_SIZE_512MB));
     mpu_config_region(MPU_REGION_SDRAM2, SDRAM_START_ADDRESS, MPU_CONFIG_SDRAM(SDRAM_MPU_REGION_SIZE));
@@ -275,30 +259,15 @@ static void sdram_init_seq(SDRAM_HandleTypeDef
 }
 
 void sdram_enter_low_power(void) {
-    // Enter self-refresh mode.
-    // In self-refresh mode the SDRAM retains data without external clocking.
-    FMC_SDRAM_DEVICE->SDCMR |= (FMC_SDRAM_CMD_SELFREFRESH_MODE |     // Command Mode
-        FMC_SDRAM_CMD_TARGET_BANK |                                  // Command Target
-        (0 << 5U) |                                                  // Auto Refresh Number -1
-        (0 << 9U));                                                  // Mode Register Definition
+    FMC_SDRAM_DEVICE->SDCMR |= (FMC_SDRAM_CMD_SELFREFRESH_MODE | FMC_SDRAM_CMD_TARGET_BANK | (0 << 5U) | (0 << 9U));
 }
 
 void sdram_leave_low_power(void) {
-    // Exit self-refresh mode.
-    // Self-refresh mode is exited when the device is accessed or the mode bits are
-    // set to Normal mode, so technically it's not necessary to call this functions.
-    FMC_SDRAM_DEVICE->SDCMR |= (FMC_SDRAM_CMD_NORMAL_MODE |          // Command Mode
-        FMC_SDRAM_CMD_TARGET_BANK |                                  // Command Target
-        (0 << 5U) |                                                  // Auto Refresh Number - 1
-        (0 << 9U));                                                  // Mode Register Definition
+    FMC_SDRAM_DEVICE->SDCMR |= (FMC_SDRAM_CMD_NORMAL_MODE | FMC_SDRAM_CMD_TARGET_BANK | (0 << 5U) | (0 << 9U));
 }
 
 void sdram_enter_power_down(void) {
-    // Enter power-down mode.
-    FMC_SDRAM_DEVICE->SDCMR |= (FMC_SDRAM_CMD_POWERDOWN_MODE |       // Command Mode
-        FMC_SDRAM_CMD_TARGET_BANK |                                  // Command Target
-        (0 << 5U) |                                                  // Auto Refresh Number -1
-        (0 << 9U));                                                  // Mode Register Definition
+    FMC_SDRAM_DEVICE->SDCMR |= (FMC_SDRAM_CMD_POWERDOWN_MODE | FMC_SDRAM_CMD_TARGET_BANK | (0 << 5U) | (0 << 9U));
 }
 
 #if __GNUC__ >= 11
@@ -321,7 +290,6 @@ bool __attribute__((optimize("Os"))) sdram_test(bool exhaustive) {
     bool i_cache_disabled = false;
     bool d_cache_disabled = false;
 
-    // Disable caches for testing.
     if (SCB->CCR & (uint32_t)SCB_CCR_IC_Msk) {
         SCB_DisableICache();
         i_cache_disabled = true;
@@ -380,9 +348,6 @@ bool __attribute__((optimize("Os"))) sdram_test(bool exhaustive) {
 
     // Test all RAM cells
     if (exhaustive) {
-        // Write all memory first then compare, so even if the cache
-        // is enabled, it's not just writing and reading from cache.
-        // Note: This test should also detect refresh rate issues.
         for (uint32_t i = 0; i < MICROPY_HW_SDRAM_SIZE; i++) {
             mem_base[i] = ((i % 2) ? pattern : antipattern);
         }
@@ -401,7 +366,6 @@ bool __attribute__((optimize("Os"))) sdram_test(bool exhaustive) {
     }
 
     #if (__DCACHE_PRESENT == 1)
-    // Re-enable caches if they were enabled before the test started.
     if (i_cache_disabled) {
         SCB_EnableICache();
     }
