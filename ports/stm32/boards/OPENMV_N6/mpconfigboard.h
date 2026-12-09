@@ -265,7 +265,6 @@
 // Function and variable declarations
 
 extern const struct _mp_spiflash_config_t spiflash_config;
-extern spi_bdev_t spi_bdev; // 🔥 اصلاح شد: استفاده از نوع داده صحیح برای جلوگیری از خطای کامپایلر
 
 void mboot_board_early_init(void);
 void mboot_board_entry_init(void);
