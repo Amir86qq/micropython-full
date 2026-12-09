@@ -24,6 +24,7 @@
  * THE SOFTWARE.
  */
 
+// 🔥 این درایور برای فلش‌های Quad SPI (4 خطی) مانند W25Q256 تنظیم شده است.
 #include <string.h>
 #include "py/mperrno.h"
 #include "py/mphal.h"
@@ -72,27 +73,22 @@ static inline void mp_hal_pin_config_alt_speed(mp_hal_pin_obj_t pin, uint32_t pu
     mp_hal_pin_config_speed(pin, speed);
 }
 
-// 🔥 تغییر: افزودن پروتوتایپ برای تابع Quad تا کامپایلر بشناسد
+// 🔥 پروتوتایپ‌های لازم برای جلوگیری از خطای Implicit Declaration
 static int xspi_read_111_ext(uint8_t cmd, bool addr_enabled, uint32_t addr, size_t len, uint8_t *dest);
 static int xspi_write_111_ext(uint8_t cmd, bool addr_enabled, uint32_t addr, size_t len, const uint8_t *src);
 static void xspi_memory_map_quad(void);
 static void xspi_memory_map_exit(void);
 
 void xspi_init(void) {
-    // Configure XSPI pins. (Quad SPI Mode)
+    // 🔥 پیکربندی پین‌ها فقط برای حالت 4 خطی (Quad)
     mp_hal_pin_config_alt_speed(pyb_pin_XSPIM_P2_CS, MP_HAL_PIN_PULL_NONE, XSPI2_AF, MP_HAL_PIN_SPEED_VERY_HIGH);
     mp_hal_pin_config_alt_speed(pyb_pin_XSPIM_P2_SCK, MP_HAL_PIN_PULL_NONE, XSPI2_AF, MP_HAL_PIN_SPEED_VERY_HIGH);
     mp_hal_pin_config_alt_speed(pyb_pin_XSPIM_P2_IO0, MP_HAL_PIN_PULL_NONE, XSPI2_AF, MP_HAL_PIN_SPEED_VERY_HIGH);
     mp_hal_pin_config_alt_speed(pyb_pin_XSPIM_P2_IO1, MP_HAL_PIN_PULL_NONE, XSPI2_AF, MP_HAL_PIN_SPEED_VERY_HIGH);
     mp_hal_pin_config_alt_speed(pyb_pin_XSPIM_P2_IO2, MP_HAL_PIN_PULL_NONE, XSPI2_AF, MP_HAL_PIN_SPEED_VERY_HIGH);
     mp_hal_pin_config_alt_speed(pyb_pin_XSPIM_P2_IO3, MP_HAL_PIN_PULL_NONE, XSPI2_AF, MP_HAL_PIN_SPEED_VERY_HIGH);
-
-    // پین‌های Octal کامنت شدند
-    // mp_hal_pin_config_alt_speed(pyb_pin_XSPIM_P2_DQS, MP_HAL_PIN_PULL_NONE, XSPI2_AF, MP_HAL_PIN_SPEED_VERY_HIGH);
-    // mp_hal_pin_config_alt_speed(pyb_pin_XSPIM_P2_IO4, MP_HAL_PIN_PULL_NONE, XSPI2_AF, MP_HAL_PIN_SPEED_VERY_HIGH);
-    // mp_hal_pin_config_alt_speed(pyb_pin_XSPIM_P2_IO5, MP_HAL_PIN_PULL_NONE, XSPI2_AF, MP_HAL_PIN_SPEED_VERY_HIGH);
-    // mp_hal_pin_config_alt_speed(pyb_pin_XSPIM_P2_IO6, MP_HAL_PIN_PULL_NONE, XSPI2_AF, MP_HAL_PIN_SPEED_VERY_HIGH);
-    // mp_hal_pin_config_alt_speed(pyb_pin_XSPIM_P2_IO7, MP_HAL_PIN_PULL_NONE, XSPI2_AF, MP_HAL_PIN_SPEED_VERY_HIGH);
+    
+    // 🔥 پین‌های DQS و IO4 تا IO7 مربوط به فلش‌های Octal هستند و حذف/کامنت شده‌اند.
 
     LL_AHB5_GRP1_ForceReset(LL_AHB5_GRP1_PERIPH_XSPIM);
     LL_AHB5_GRP1_ForceReset(LL_AHB5_GRP1_PERIPH_XSPI1);
@@ -126,7 +122,7 @@ void xspi_init(void) {
             | 0 << XSPI_CR_EN_Pos;
 
     XSPIx->DCR1 =
-        0 << XSPI_DCR1_MTYP_Pos // 🔥 حالت استاندارد (0)
+        0 << XSPI_DCR1_MTYP_Pos // 🔥 تغییر: نوع حافظه به Standard تغییر یافت (برای فلش W25Q256)
             | (MICROPY_HW_XSPIFLASH_SIZE_BITS_LOG2 - 3 - 1) << XSPI_DCR1_DEVSIZE_Pos
             | (MICROPY_HW_XSPI_CS_HIGH_CYCLES - 1) << XSPI_DCR1_CSHT_Pos
             | 0 << XSPI_DCR1_FRCK_Pos
@@ -152,16 +148,17 @@ void xspi_init(void) {
     xspi_delay_us(10000);
     #endif
 
-    // فعال‌سازی آدرس‌دهی ۴ بایتی (EN4B)
+    // 🔥 فعال‌سازی حالت آدرس‌دهی 4 بایتی (EN4B) برای فلش 32 مگابایتی
     xspi_write_111_ext(0x06, false, 0, 0, NULL); // WREN
     xspi_write_111_ext(0xB7, false, 0, 0, NULL); // EN4B
 
-    // فعال‌سازی بیت QE در فلش
+    // 🔥 فعال‌سازی بیت QE (Quad Enable) در رجیستر وضعیت 2 فلش
+    // این کار باعث می‌شود فلش به حالت Quad SPI وارد شود.
     xspi_write_111_ext(0x06, false, 0, 0, NULL); // WREN
     uint8_t sr2 = 0x02; // QE bit = 1
     xspi_write_111_ext(0x31, false, 0, 1, &sr2); // Write Status Register 2
 
-    // ورود به حالت Memory-Mapped Quad
+    // 🔥 ورود به حالت Memory-Mapped در پروتکل Quad
     xspi_memory_map_quad();
 }
 
@@ -173,7 +170,7 @@ bool xspi_is_valid_addr(const xspi_flash_t *self, uint32_t addr) {
     return self->xip_base <= addr && addr < self->xip_base + 256 * 1024 * 1024;
 }
 
-// 🔥 بازگرداندن بدنه تابع خواندن 1 خطی که در پیام قبلی جا افتاده بود
+// تابع خواندن در حالت تک‌خطی (مورد نیاز برای خواندن رجیسترها و هندل کردن دستورات)
 static int xspi_read_111_ext(uint8_t cmd, bool addr_enabled, uint32_t addr, size_t len, uint8_t *dest) {
     uint32_t admode = addr_enabled ? 1 : 0;
     XSPIx->CR = (XSPIx->CR & ~XSPI_CR_FMODE_Msk) | 1 << XSPI_CR_FMODE_Pos;
@@ -201,6 +198,7 @@ static int xspi_read_111_ext(uint8_t cmd, bool addr_enabled, uint32_t addr, size
     return 0;
 }
 
+// تابع نوشتن در حالت تک‌خطی
 static int xspi_write_111_ext(uint8_t cmd, bool addr_enabled, uint32_t addr, size_t len, const uint8_t *src) {
     uint32_t dmode = len == 0 ? 0 : 1;
     uint32_t admode = addr_enabled ? 1 : 0;
@@ -241,22 +239,24 @@ static int xspi_write_111_ext(uint8_t cmd, bool addr_enabled, uint32_t addr, siz
     return 0;
 }
 
+// 🔥 پیکربندی دقیق حالت Memory-Mapped Quad برای W25Q256
 static void xspi_memory_map_quad(void) {
     XSPIx->CCR =
-        1 << XSPI_CCR_DQSE_Pos
-            | 0 << XSPI_CCR_DDTR_Pos
-            | 4 << XSPI_CCR_DMODE_Pos // 4 خط داده
-            | 3 << XSPI_CCR_ADSIZE_Pos
-            | 0 << XSPI_CCR_ADDTR_Pos
-            | 4 << XSPI_CCR_ADMODE_Pos // 4 خط آدرس
-            | 1 << XSPI_CCR_ISIZE_Pos
-            | 0 << XSPI_CCR_IDTR_Pos
-            | 4 << XSPI_CCR_IMODE_Pos; // 4 خط دستور
+        0 << XSPI_CCR_DQSE_Pos      // W25Q256 پین DQS ندارد، غیرفعال است
+            | 0 << XSPI_CCR_DDTR_Pos    // داده‌ها DTR نیستند
+            | 4 << XSPI_CCR_DMODE_Pos   // داده‌ها روی 4 خط (Quad)
+            | 3 << XSPI_CCR_ADSIZE_Pos  // آدرس 32 بیتی
+            | 0 << XSPI_CCR_ADDTR_Pos   // آدرس DTR نیست
+            | 4 << XSPI_CCR_ADMODE_Pos  // آدرس روی 4 خط (Quad)
+            | 0 << XSPI_CCR_ISIZE_Pos   // 🔥 اصلاح شد: دستور 8 بیتی است (مقدار 0)
+            | 0 << XSPI_CCR_IDTR_Pos    // دستور DTR نیست
+            | 1 << XSPI_CCR_IMODE_Pos;  // 🔥 اصلاح شد: دستور روی 1 خط فرستاده می‌شود
 
-    XSPIx->TCR = 6 << XSPI_TCR_DCYC_Pos;
-    XSPIx->IR = 0xEB; // Fast Read Quad I/O
-    XSPIx->LPTR = 1024;
+    XSPIx->TCR = 6 << XSPI_TCR_DCYC_Pos; // 6 سیکل Dummy برای دستور 0xEB
+    XSPIx->IR = 0xEB;                    // دستور Fast Read Quad I/O
+    XSPIx->LPTR = 1024;                  // Timeout
 
+    // فعال‌سازی Memory-Mapped Mode
     XSPIx->CR = (XSPIx->CR & ~XSPI_CR_FMODE_Msk) | 3 << XSPI_CR_FMODE_Pos;
 }
 
@@ -281,7 +281,7 @@ static int xspi_ioctl(void *self_in, uint32_t cmd, uintptr_t arg) {
             xspi_memory_map_exit();
             break;
         case MP_QSPI_IOCTL_BUS_RELEASE:
-            xspi_memory_map_quad();
+            xspi_memory_map_quad(); // 🔥 بازگشت به حالت Quad
             break;
         case MP_QSPI_IOCTL_MEMORY_MODIFIED: {
             uintptr_t *addr_len = (uintptr_t *)arg;
@@ -295,27 +295,19 @@ static int xspi_ioctl(void *self_in, uint32_t cmd, uintptr_t arg) {
     return 0;
 }
 
-#define CMD_WREN        (0x06)
 static int xspi_write_cmd_data(void *self_in, uint8_t cmd, size_t len, uint32_t data) {
     return xspi_write_111_ext(cmd, false, 0, len, (const uint8_t *)&data);
 }
 
-#define CMD_WRITE       (0x02)
-#define CMD_WRITE_32    (0x12)
-#define CMD_SEC_ERASE   (0x20)
-#define CMD_SEC_ERASE_32 (0x21)
-
 static int xspi_write_cmd_addr_data(void *self_in, uint8_t cmd, uint32_t addr, size_t len, const uint8_t *src) {
-    if (cmd == CMD_WRITE) {
-        cmd = CMD_WRITE_32;
-    } else if (cmd == CMD_SEC_ERASE) {
-        cmd = CMD_SEC_ERASE_32;
+    // 🔥 تبدیل دستورات به حالت آدرس‌دهی 4 بایتی (چون در EN4B هستیم)
+    if (cmd == 0x02) { // Page Program
+        cmd = 0x12;    // 4-Byte Page Program
+    } else if (cmd == 0x20) { // Sector Erase
+        cmd = 0x21;    // 4-Byte Sector Erase
     }
     return xspi_write_111_ext(cmd, true, addr, len, src);
 }
-
-#define CMD_RDSR        (0x05)
-#define CMD_RD_DEVID    (0x9f)
 
 static int xspi_read_cmd(void *self_in, uint8_t cmd, size_t len, uint32_t *dest) {
     return xspi_read_111_ext(cmd, false, 0, len, (uint8_t *)dest);
