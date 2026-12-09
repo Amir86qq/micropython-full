@@ -1,5 +1,5 @@
-#define MICROPY_HW_BOARD_NAME       "OpenMV N647 Custom"
-#define MICROPY_HW_MCU_NAME         "STM32N647L0"
+#define MICROPY_HW_BOARD_NAME       "OpenMV N6"
+#define MICROPY_HW_MCU_NAME         "STM32N657X0"
 
 #define MICROPY_GC_STACK_ENTRY_TYPE uint32_t
 #define MICROPY_ALLOC_GC_STACK_SIZE (128)
