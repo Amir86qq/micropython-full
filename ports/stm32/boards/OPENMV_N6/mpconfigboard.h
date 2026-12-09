@@ -263,8 +263,11 @@
 
 /******************************************************************************/
 // Function and variable declarations
+/******************************************************************************/
+
 
 extern const struct _mp_spiflash_config_t spiflash_config;
+extern struct _spi_bdev_t spi_bdev; // 🔥 اصلاح نهایی: دقیقا مثل برد 4P
 
 void mboot_board_early_init(void);
 void mboot_board_entry_init(void);
