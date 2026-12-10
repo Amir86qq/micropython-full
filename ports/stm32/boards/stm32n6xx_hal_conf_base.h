@@ -86,7 +86,7 @@
 #define HAL_WWDG_MODULE_ENABLED
 #define HAL_XSPI_MODULE_ENABLED
 //
-#define USE_FULL_LL_DRIVER
+//#define USE_FULL_LL_DRIVER
 
 // Oscillator values in Hz
 #define HSI_VALUE (64000000UL)
