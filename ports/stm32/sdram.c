@@ -18,7 +18,7 @@
 #include "sdram.h"
 
 // --- هدرهای ضروری برای N6 ---
-#include "stm32n6xx_hal.h" 
+#include "stm32n6xx_hal.h"
 #include "stm32n6xx_ll_fmc.h"
 
 #define SDRAM_TIMEOUT                            ((uint32_t)0xFFFF)
@@ -123,4 +123,75 @@ bool sdram_init(void) {
     return true;
 }
 
-// ... بقیه توابع (sdram_start, sdram_end, sdram_init_seq, ...) ...
+void *sdram_start(void) {
+    return (void *)SDRAM_START_ADDRESS;
+}
+
+void *sdram_end(void) {
+    return (void *)(SDRAM_START_ADDRESS + MICROPY_HW_SDRAM_SIZE);
+}
+
+static void sdram_init_seq(FMC_SDRAM_TypeDef *hsdram, FMC_SDRAM_CommandTypeDef *command) {
+    __IO uint32_t tmpmrd = 0;
+
+    command->CommandMode = FMC_SDRAM_CMD_CLK_ENABLE;
+    command->CommandTarget = FMC_SDRAM_CMD_TARGET_BANK;
+    command->AutoRefreshNumber = 1;
+    command->ModeRegisterDefinition = 0;
+    HAL_SDRAM_SendCommand(hsdram, command, 0x1000);
+    HAL_Delay(100);
+
+    command->CommandMode = FMC_SDRAM_CMD_PALL;
+    command->CommandTarget = FMC_SDRAM_CMD_TARGET_BANK;
+    command->AutoRefreshNumber = 1;
+    command->ModeRegisterDefinition = 0;
+    HAL_SDRAM_SendCommand(hsdram, command, 0x1000);
+
+    command->CommandMode = FMC_SDRAM_CMD_AUTOREFRESH_MODE;
+    command->CommandTarget = FMC_SDRAM_CMD_TARGET_BANK;
+    command->AutoRefreshNumber = MICROPY_HW_SDRAM_AUTOREFRESH_NUM;
+    command->ModeRegisterDefinition = 0;
+    HAL_SDRAM_SendCommand(hsdram, command, 0x1000);
+
+    tmpmrd = (uint32_t)FMC_INIT(SDRAM_MODEREG_BURST_LENGTH, MICROPY_HW_SDRAM_BURST_LENGTH) |
+        SDRAM_MODEREG_BURST_TYPE_SEQUENTIAL |
+        FMC_INIT(SDRAM_MODEREG_CAS_LATENCY, MICROPY_HW_SDRAM_CAS_LATENCY) |
+        SDRAM_MODEREG_OPERATING_MODE_STANDARD |
+        SDRAM_MODEREG_WRITEBURST_MODE_SINGLE;
+
+    command->CommandMode = FMC_SDRAM_CMD_LOAD_MODE;
+    command->CommandTarget = FMC_SDRAM_CMD_TARGET_BANK;
+    command->AutoRefreshNumber = 1;
+    command->ModeRegisterDefinition = tmpmrd;
+    HAL_SDRAM_SendCommand(hsdram, command, 0x1000);
+
+    #define REFRESH_COUNT (MICROPY_HW_SDRAM_REFRESH_RATE * MICROPY_HW_SDRAM_FREQUENCY_KHZ / MICROPY_HW_SDRAM_REFRESH_CYCLES - 20)
+    HAL_SDRAM_ProgramRefreshRate(hsdram, REFRESH_COUNT);
+
+    // MPU config for SDRAM region
+    #if defined(STM32N6)
+    uint32_t irq_state = mpu_config_start();
+    mpu_config_region(MPU_REGION_SDRAM1, SDRAM_START_ADDRESS, MPU_CONFIG_NOACCESS(0x00, MPU_REGION_SIZE_512MB));
+    mpu_config_region(MPU_REGION_SDRAM2, SDRAM_START_ADDRESS, MPU_CONFIG_SDRAM(SDRAM_MPU_REGION_SIZE));
+    mpu_config_end(irq_state);
+    #endif
+}
+
+void sdram_enter_low_power(void) {
+    FMC_SDRAM_DEVICE->SDCMR |= (FMC_SDRAM_CMD_SELFREFRESH_MODE | FMC_SDRAM_CMD_TARGET_BANK);
+}
+
+void sdram_leave_low_power(void) {
+    FMC_SDRAM_DEVICE->SDCMR |= (FMC_SDRAM_CMD_NORMAL_MODE | FMC_SDRAM_CMD_TARGET_BANK);
+}
+
+void sdram_enter_power_down(void) {
+    FMC_SDRAM_DEVICE->SDCMR |= (FMC_SDRAM_CMD_POWERDOWN_MODE | FMC_SDRAM_CMD_TARGET_BANK);
+}
+
+// تست SDRAM (فعلاً غیرفعال)
+bool __attribute__((optimize("Os"))) sdram_test(bool exhaustive) {
+    return true;
+}
+
+#endif // FMC_SDRAM_BANK
