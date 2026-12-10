@@ -19,7 +19,7 @@
 
 #if defined(STM32N6)
 #include "stm32n6xx_hal.h"
-#include "stm32n6xx_ll_fmc.h"
+#include "stm32n6xx_hal_sdram.h"
 #endif
 
 #define SDRAM_TIMEOUT                            ((uint32_t)0xFFFF)
@@ -60,12 +60,12 @@
 
 #if defined(STM32N6)
 // ============================================================================
-// STM32N6 Specific Implementation
+// STM32N6 Specific Implementation (using HAL APIs)
 // ============================================================================
-static void sdram_init_seq(FMC_SDRAM_TypeDef *hsdram, FMC_SDRAM_CommandTypeDef *command);
+static void sdram_init_seq(SDRAM_HandleTypeDef *hsdram, FMC_SDRAM_CommandTypeDef *command);
 
 bool sdram_init(void) {
-    FMC_SDRAM_InitTypeDef Init;
+    SDRAM_HandleTypeDef hsdram;
     FMC_SDRAM_TimingTypeDef SDRAM_Timing;
     FMC_SDRAM_CommandTypeDef command;
 
@@ -146,20 +146,9 @@ bool sdram_init(void) {
     mp_hal_pin_config_alt_static_speed(MICROPY_HW_FMC_D31, MP_HAL_PIN_MODE_ALT, MP_HAL_PIN_PULL_NONE, MP_HAL_PIN_SPEED_VERY_HIGH, STATIC_AF_FMC_D31);
     #endif
 
-    // --- SDRAM Init ---
-    #define _FMC_INIT(x, n) x##_##n
-    #define FMC_INIT(x, n) _FMC_INIT(x, n)
-
-    Init.SDBank = FMC_SDRAM_BANK;
-    Init.ColumnBitsNumber = FMC_INIT(FMC_SDRAM_COLUMN_BITS_NUM, MICROPY_HW_SDRAM_COLUMN_BITS_NUM);
-    Init.RowBitsNumber = FMC_INIT(FMC_SDRAM_ROW_BITS_NUM, MICROPY_HW_SDRAM_ROW_BITS_NUM);
-    Init.MemoryDataWidth = FMC_INIT(FMC_SDRAM_MEM_BUS_WIDTH, MICROPY_HW_SDRAM_MEM_BUS_WIDTH);
-    Init.InternalBankNumber = FMC_INIT(FMC_SDRAM_INTERN_BANKS_NUM, MICROPY_HW_SDRAM_INTERN_BANKS_NUM);
-    Init.CASLatency = FMC_INIT(FMC_SDRAM_CAS_LATENCY, MICROPY_HW_SDRAM_CAS_LATENCY);
-    Init.SDClockPeriod = FMC_INIT(FMC_SDRAM_CLOCK_PERIOD, MICROPY_HW_SDRAM_CLOCK_PERIOD);
-    Init.ReadPipeDelay = FMC_INIT(FMC_SDRAM_RPIPE_DELAY, MICROPY_HW_SDRAM_RPIPE_DELAY);
-    // Note: N6 HAL does not have ReadBurst or WriteProtection fields in this struct.
-
+    // --- SDRAM Init (using HAL) ---
+    hsdram.Instance = FMC_SDRAM_DEVICE;
+    
     SDRAM_Timing.LoadToActiveDelay = MICROPY_HW_SDRAM_TIMING_TMRD;
     SDRAM_Timing.ExitSelfRefreshDelay = MICROPY_HW_SDRAM_TIMING_TXSR;
     SDRAM_Timing.SelfRefreshTime = MICROPY_HW_SDRAM_TIMING_TRAS;
@@ -168,40 +157,54 @@ bool sdram_init(void) {
     SDRAM_Timing.RPDelay = MICROPY_HW_SDRAM_TIMING_TRP;
     SDRAM_Timing.RCDDelay = MICROPY_HW_SDRAM_TIMING_TRCD;
 
-    if (FMC_SDRAM_Init(FMC_SDRAM_DEVICE, &Init) != HAL_OK) return false;
-    if (FMC_SDRAM_Timing_Init(FMC_SDRAM_DEVICE, &SDRAM_Timing, FMC_SDRAM_BANK) != HAL_OK) return false;
+    #define _FMC_INIT(x, n) x##_##n
+    #define FMC_INIT(x, n) _FMC_INIT(x, n)
 
-    __FMC_ENABLE();
+    hsdram.Init.SDBank = FMC_SDRAM_BANK;
+    hsdram.Init.ColumnBitsNumber = FMC_INIT(FMC_SDRAM_COLUMN_BITS_NUM, MICROPY_HW_SDRAM_COLUMN_BITS_NUM);
+    hsdram.Init.RowBitsNumber = FMC_INIT(FMC_SDRAM_ROW_BITS_NUM, MICROPY_HW_SDRAM_ROW_BITS_NUM);
+    hsdram.Init.MemoryDataWidth = FMC_INIT(FMC_SDRAM_MEM_BUS_WIDTH, MICROPY_HW_SDRAM_MEM_BUS_WIDTH);
+    hsdram.Init.InternalBankNumber = FMC_INIT(FMC_SDRAM_INTERN_BANKS_NUM, MICROPY_HW_SDRAM_INTERN_BANKS_NUM);
+    hsdram.Init.CASLatency = FMC_INIT(FMC_SDRAM_CAS_LATENCY, MICROPY_HW_SDRAM_CAS_LATENCY);
+    hsdram.Init.SDClockPeriod = FMC_INIT(FMC_SDRAM_CLOCK_PERIOD, MICROPY_HW_SDRAM_CLOCK_PERIOD);
+    hsdram.Init.ReadPipeDelay = FMC_INIT(FMC_SDRAM_RPIPE_DELAY, MICROPY_HW_SDRAM_RPIPE_DELAY);
+    // N6 HAL might not have ReadBurst/WriteProtection in this struct, keep it safe.
+
+    if (HAL_SDRAM_Init(&hsdram, &SDRAM_Timing) != HAL_OK) {
+        return false;
+    }
+
+    // Manual SDEN enable for N6
     FMC_SDRAM_DEVICE->SDCR[FMC_SDRAM_BANK] |= FMC_SDCRx_SDEN;
 
-    sdram_init_seq(FMC_SDRAM_DEVICE, &command);
+    sdram_init_seq(&hsdram, &command);
     return true;
 }
 
 void *sdram_start(void) { return (void *)SDRAM_START_ADDRESS; }
 void *sdram_end(void) { return (void *)(SDRAM_START_ADDRESS + MICROPY_HW_SDRAM_SIZE); }
 
-static void sdram_init_seq(FMC_SDRAM_TypeDef *hsdram, FMC_SDRAM_CommandTypeDef *command) {
+static void sdram_init_seq(SDRAM_HandleTypeDef *hsdram, FMC_SDRAM_CommandTypeDef *command) {
     __IO uint32_t tmpmrd = 0;
 
     command->CommandMode = FMC_SDRAM_CMD_CLK_ENABLE;
     command->CommandTarget = FMC_SDRAM_CMD_TARGET_BANK;
     command->AutoRefreshNumber = 1;
     command->ModeRegisterDefinition = 0;
-    FMC_SDRAM_SendCommand(hsdram, command, 0x1000);
+    HAL_SDRAM_SendCommand(hsdram, command, 0x1000);
     HAL_Delay(100);
 
     command->CommandMode = FMC_SDRAM_CMD_PALL;
     command->CommandTarget = FMC_SDRAM_CMD_TARGET_BANK;
     command->AutoRefreshNumber = 1;
     command->ModeRegisterDefinition = 0;
-    FMC_SDRAM_SendCommand(hsdram, command, 0x1000);
+    HAL_SDRAM_SendCommand(hsdram, command, 0x1000);
 
     command->CommandMode = FMC_SDRAM_CMD_AUTOREFRESH_MODE;
     command->CommandTarget = FMC_SDRAM_CMD_TARGET_BANK;
     command->AutoRefreshNumber = MICROPY_HW_SDRAM_AUTOREFRESH_NUM;
     command->ModeRegisterDefinition = 0;
-    FMC_SDRAM_SendCommand(hsdram, command, 0x1000);
+    HAL_SDRAM_SendCommand(hsdram, command, 0x1000);
 
     tmpmrd = (uint32_t)FMC_INIT(SDRAM_MODEREG_BURST_LENGTH, MICROPY_HW_SDRAM_BURST_LENGTH) |
         SDRAM_MODEREG_BURST_TYPE_SEQUENTIAL |
@@ -213,10 +216,10 @@ static void sdram_init_seq(FMC_SDRAM_TypeDef *hsdram, FMC_SDRAM_CommandTypeDef *
     command->CommandTarget = FMC_SDRAM_CMD_TARGET_BANK;
     command->AutoRefreshNumber = 1;
     command->ModeRegisterDefinition = tmpmrd;
-    FMC_SDRAM_SendCommand(hsdram, command, 0x1000);
+    HAL_SDRAM_SendCommand(hsdram, command, 0x1000);
 
     #define REFRESH_COUNT (MICROPY_HW_SDRAM_REFRESH_RATE * MICROPY_HW_SDRAM_FREQUENCY_KHZ / MICROPY_HW_SDRAM_REFRESH_CYCLES - 20)
-    FMC_SDRAM_ProgramRefreshRate(hsdram, REFRESH_COUNT);
+    HAL_SDRAM_ProgramRefreshRate(hsdram, REFRESH_COUNT);
 
     // N6 MPU Configuration
     uint32_t irq_state = mpu_config_start();
