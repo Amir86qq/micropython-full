@@ -1,5 +1,5 @@
 #define MICROPY_HW_BOARD_NAME       "OpenMV N6"
-#define MICROPY_HW_MCU_NAME         "STM32N657X0"
+#define MICROPY_HW_MCU_NAME         "STM32N657X0" // نام N657 حفظ شد تا با فایل‌های CMSIS تداخل نداشته باشد
 
 #define MICROPY_GC_STACK_ENTRY_TYPE uint32_t
 #define MICROPY_ALLOC_GC_STACK_SIZE (128)
@@ -20,7 +20,8 @@
 
 #define MICROPY_BOARD_ENTER_BOOTLOADER board_enter_bootloader
 #define MICROPY_BOARD_EARLY_INIT    board_early_init
-#define MICROPY_BOARD_LEAVE_STANDBY board_leave_standby()
+#define MICROPY_BOARD_ENTER_STANDBY board_enter_standby();
+#define MICROPY_BOARD_LEAVE_STANDBY board_leave_standby();
 
 // HSE is 48MHz, this gives a CPU frequency of 800MHz.
 #define MICROPY_HW_CLK_PLLM         (6)
@@ -34,7 +35,7 @@
 #define MICROPY_HW_RTC_USE_US       (1)
 
 // External SPI flash.
-#define MICROPY_HW_XSPIFLASH_SIZE_BITS_LOG2 (28) // 256Mbit
+#define MICROPY_HW_XSPIFLASH_SIZE_BITS_LOG2 (28) // 256Mbit (32MB W25Q256)
 
 // ROMFS config
 #define MICROPY_HW_ROMFS_ENABLE_EXTERNAL_XSPI (1)
@@ -81,10 +82,6 @@
 #define MICROPY_HW_CAN1_NAME        "FDCAN1"
 #define MICROPY_HW_CAN1_TX          (pyb_pin_CAN1_TX)
 #define MICROPY_HW_CAN1_RX          (pyb_pin_CAN1_RX)
-// Support is not yet added for FDCAN CAN3 (see fdcan.c for details)
-// #define MICROPY_HW_CAN3_NAME        "FDCAN3"
-// #define MICROPY_HW_CAN3_TX          (pyb_pin_CAN3_TX)
-// #define MICROPY_HW_CAN3_RX          (pyb_pin_CAN3_RX)
 
 // USER is pulled high, and pressing the button makes the input go low.
 #define MICROPY_HW_USRSW_PIN        (pyb_pin_SW)
@@ -100,9 +97,6 @@
 #define MICROPY_HW_LED_OFF(pin)     (mp_hal_pin_high(pin))
 
 // SD Card SDMMC
-// SD_VSELECT: low(default)=3.3V IO, high=1.8V IO
-// SD_RESET: drive low to turn off SD VCC (pulled high by default)
-// SD_DETECT: pulled high in hardware, goes low when SD inserted
 #define MICROPY_HW_SDCARD_SDMMC             (1)
 #define MICROPY_HW_SDCARD_CK                (pyb_pin_SD_SDIO_CK)
 #define MICROPY_HW_SDCARD_CMD               (pyb_pin_SD_SDIO_CMD)
@@ -114,14 +108,14 @@
 #define MICROPY_HW_SDCARD_DETECT_PULL       (GPIO_NOPULL)
 #define MICROPY_HW_SDCARD_DETECT_PRESENT    (GPIO_PIN_RESET)
 
-// WiFi SDMMC
-#define MICROPY_HW_SDIO_SDMMC       (2)
-#define MICROPY_HW_SDIO_CK          (pyb_pin_WL_SDIO_CK)
-#define MICROPY_HW_SDIO_CMD         (pyb_pin_WL_SDIO_CMD)
-#define MICROPY_HW_SDIO_D0          (pyb_pin_WL_SDIO_D0)
-#define MICROPY_HW_SDIO_D1          (pyb_pin_WL_SDIO_D1)
-#define MICROPY_HW_SDIO_D2          (pyb_pin_WL_SDIO_D2)
-#define MICROPY_HW_SDIO_D3          (pyb_pin_WL_SDIO_D3)
+// WiFi SDMMC (Disabled)
+//#define MICROPY_HW_SDIO_SDMMC       (2)
+//#define MICROPY_HW_SDIO_CK          (pyb_pin_WL_SDIO_CK)
+//#define MICROPY_HW_SDIO_CMD         (pyb_pin_WL_SDIO_CMD)
+//#define MICROPY_HW_SDIO_D0          (pyb_pin_WL_SDIO_D0)
+//#define MICROPY_HW_SDIO_D1          (pyb_pin_WL_SDIO_D1)
+//#define MICROPY_HW_SDIO_D2          (pyb_pin_WL_SDIO_D2)
+//#define MICROPY_HW_SDIO_D3          (pyb_pin_WL_SDIO_D3)
 
 // USB config
 #define MICROPY_HW_USB_HS           (1)
@@ -135,39 +129,118 @@
 #define MICROPY_HW_USB_PID_CDC_HID  (MICROPY_HW_USB_PID)
 #define MICROPY_HW_USB_PID_CDC_MSC_HID  (MICROPY_HW_USB_PID)
 
-// Ethernet via RGMII
-#define NETWORK_LAN_PHY                         (ETH_PHY_RTL8211)
-#define MICROPY_HW_ETH_MDC                      (pin_D1)
-#define MICROPY_HW_ETH_MDIO                     (pin_D12)
-#define MICROPY_HW_ETH_RGMII_CLK125             (pin_F2)
-#define MICROPY_HW_ETH_RGMII_GTX_CLK            (pin_F0)
-#define MICROPY_HW_ETH_RGMII_TXD0               (pin_F12)
-#define MICROPY_HW_ETH_RGMII_TXD1               (pin_F13)
-#define MICROPY_HW_ETH_RGMII_TXD2               (pin_G3)
-#define MICROPY_HW_ETH_RGMII_TXD3               (pin_G4)
-#define MICROPY_HW_ETH_RGMII_TX_CTL             (pin_F11)
-#define MICROPY_HW_ETH_RGMII_RX_CLK             (pin_F7)
-#define MICROPY_HW_ETH_RGMII_RXD0               (pin_F14)
-#define MICROPY_HW_ETH_RGMII_RXD1               (pin_F15)
-#define MICROPY_HW_ETH_RGMII_RXD2               (pin_F8)
-#define MICROPY_HW_ETH_RGMII_RXD3               (pin_F9)
-#define MICROPY_HW_ETH_RGMII_RX_CTL             (pin_F10)
+// Ethernet via RGMII (Disabled)
+//#define NETWORK_LAN_PHY                         (ETH_PHY_RTL8211)
+//#define MICROPY_HW_ETH_MDC                      (pin_D1)
+//#define MICROPY_HW_ETH_MDIO                     (pin_D12)
+//#define MICROPY_HW_ETH_RGMII_CLK125             (pin_F2)
+//#define MICROPY_HW_ETH_RGMII_GTX_CLK            (pin_F0)
+//#define MICROPY_HW_ETH_RGMII_TXD0               (pin_F12)
+//#define MICROPY_HW_ETH_RGMII_TXD1               (pin_F13)
+//#define MICROPY_HW_ETH_RGMII_TXD2               (pin_G3)
+//#define MICROPY_HW_ETH_RGMII_TXD3               (pin_G4)
+//#define MICROPY_HW_ETH_RGMII_TX_CTL             (pin_F11)
+//#define MICROPY_HW_ETH_RGMII_RX_CLK             (pin_F7)
+//#define MICROPY_HW_ETH_RGMII_RXD0               (pin_F14)
+//#define MICROPY_HW_ETH_RGMII_RXD1               (pin_F15)
+//#define MICROPY_HW_ETH_RGMII_RXD2               (pin_F8)
+//#define MICROPY_HW_ETH_RGMII_RXD3               (pin_F9)
+//#define MICROPY_HW_ETH_RGMII_RX_CTL             (pin_F10)
 
-// Murata 1YN configuration
-#define CYW43_CHIPSET_FIRMWARE_INCLUDE_FILE     "lib/cyw43-driver/firmware/w43439_sdio_1yn_7_95_59_combined.h"
-#define CYW43_WIFI_NVRAM_INCLUDE_FILE           "lib/cyw43-driver/firmware/wifi_nvram_1yn.h"
-#define CYW43_BT_FIRMWARE_INCLUDE_FILE          "lib/cyw43-driver/firmware/cyw43_btfw_1yn.h"
+// Murata 1YN configuration (Disabled)
+//#define CYW43_CHIPSET_FIRMWARE_INCLUDE_FILE     "lib/cyw43-driver/firmware/w43439_sdio_1yn_7_95_59_combined.h"
+//#define CYW43_WIFI_NVRAM_INCLUDE_FILE           "lib/cyw43-driver/firmware/wifi_nvram_1yn.h"
+//#define CYW43_BT_FIRMWARE_INCLUDE_FILE          "lib/cyw43-driver/firmware/cyw43_btfw_1yn.h"
 
-// Bluetooth config
-#define MICROPY_HW_BLE_UART_ID                  (PYB_UART_2)
-#define MICROPY_HW_BLE_UART_BAUDRATE            (115200)
-#define MICROPY_HW_BLE_UART_BAUDRATE_SECONDARY  (3000000)
-#define MICROPY_HW_BLE_UART_BAUDRATE_DOWNLOAD_FIRMWARE (3000000)
+// Bluetooth config (Disabled)
+//#define MICROPY_HW_BLE_UART_ID                  (PYB_UART_2)
+//#define MICROPY_HW_BLE_UART_BAUDRATE            (115200)
+//#define MICROPY_HW_BLE_UART_BAUDRATE_SECONDARY  (3000000)
+//#define MICROPY_HW_BLE_UART_BAUDRATE_DOWNLOAD_FIRMWARE (3000000)
 
 // USB CDC config
 #define CFG_TUD_CDC_EP_BUFSIZE  (4096)
 #define CFG_TUD_CDC_RX_BUFSIZE  (4096)
 #define CFG_TUD_CDC_TX_BUFSIZE  (4096)
+
+/******************************************************************************/
+// SDRAM Configuration (FMC 16-bit)
+// 🔥 اضافه شده: تنظیمات کامل SDRAM بر اساس تنظیمات برد 4P شما
+
+#define MICROPY_HW_SDRAM_SIZE               (32 * 1024 * 1024) // 32 MB
+#define MICROPY_HW_SDRAM_STARTUP_TEST       (1)
+#define MICROPY_HW_SDRAM_TEST_FAIL_ON_ERROR (true)
+
+// Timing configuration for 100MHz (10ns period) - Based on H7 4P setup
+#define MICROPY_HW_SDRAM_CLOCK_PERIOD       2
+#define MICROPY_HW_SDRAM_CAS_LATENCY        2
+#define MICROPY_HW_SDRAM_FREQUENCY_KHZ      (100000)
+
+#define MICROPY_HW_SDRAM_TIMING_TMRD        (3)
+#define MICROPY_HW_SDRAM_TIMING_TXSR        (9)
+#define MICROPY_HW_SDRAM_TIMING_TRAS        (6)
+#define MICROPY_HW_SDRAM_TIMING_TRC         (8)
+#define MICROPY_HW_SDRAM_TIMING_TWR         (4)
+#define MICROPY_HW_SDRAM_TIMING_TRP         (3)
+#define MICROPY_HW_SDRAM_TIMING_TRCD        (3)
+
+// SDRAM 16-bit Hardware Specs
+#define MICROPY_HW_SDRAM_ROW_BITS_NUM       13
+#define MICROPY_HW_SDRAM_MEM_BUS_WIDTH      16
+#define MICROPY_HW_SDRAM_REFRESH_CYCLES     8192
+
+#define MICROPY_HW_SDRAM_COLUMN_BITS_NUM    9
+#define MICROPY_HW_SDRAM_INTERN_BANKS_NUM   4
+#define MICROPY_HW_SDRAM_RPIPE_DELAY        0
+#define MICROPY_HW_SDRAM_RBURST             (1)
+#define MICROPY_HW_SDRAM_WRITE_PROTECTION   (0)
+
+#define MICROPY_HW_SDRAM_AUTOREFRESH_NUM    (8)
+#define MICROPY_HW_SDRAM_BURST_LENGTH       1
+#define MICROPY_HW_SDRAM_REFRESH_RATE       (32) // ms
+
+// FMC Pins (Mapping to pins.csv aliases)
+#define MICROPY_HW_FMC_SDCKE0   (pin_E15)
+#define MICROPY_HW_FMC_SDNE0    (pin_E14)
+#define MICROPY_HW_FMC_SDNWE    (pin_E11)
+#define MICROPY_HW_FMC_SDCLK    (pin_D9)
+#define MICROPY_HW_FMC_SDNCAS   (pin_E13)
+#define MICROPY_HW_FMC_SDNRAS   (pin_E12)
+#define MICROPY_HW_FMC_BA0      (pin_E9)
+#define MICROPY_HW_FMC_BA1      (pin_E10)
+#define MICROPY_HW_FMC_NBL0     (pin_D8)
+#define MICROPY_HW_FMC_NBL1     (pin_B3)
+
+#define MICROPY_HW_FMC_A0       (pin_D2)
+#define MICROPY_HW_FMC_A1       (pin_D6)
+#define MICROPY_HW_FMC_A2       (pin_D7)
+#define MICROPY_HW_FMC_A3       (pin_D10)
+#define MICROPY_HW_FMC_A4       (pin_E7)
+#define MICROPY_HW_FMC_A5       (pin_D12)
+#define MICROPY_HW_FMC_A6       (pin_D0)
+#define MICROPY_HW_FMC_A7       (pin_D1)
+#define MICROPY_HW_FMC_A8       (pin_D15)
+#define MICROPY_HW_FMC_A9       (pin_D14)
+#define MICROPY_HW_FMC_A10      (pin_D3)
+#define MICROPY_HW_FMC_A11      (pin_D4)
+#define MICROPY_HW_FMC_A12      (pin_E8)
+
+#define MICROPY_HW_FMC_D0       (pin_B15)
+#define MICROPY_HW_FMC_D1       (pin_B8)
+#define MICROPY_HW_FMC_D2       (pin_B2)
+#define MICROPY_HW_FMC_D3       (pin_B9)
+#define MICROPY_HW_FMC_D4       (pin_D13)
+#define MICROPY_HW_FMC_D5       (pin_B13)
+#define MICROPY_HW_FMC_D6       (pin_D5)
+#define MICROPY_HW_FMC_D7       (pin_B14)
+#define MICROPY_HW_FMC_D8       (pin_D11)
+#define MICROPY_HW_FMC_D9       (pin_E0)
+#define MICROPY_HW_FMC_D10      (pin_E1)
+#define MICROPY_HW_FMC_D11      (pin_E2)
+#define MICROPY_HW_FMC_D12      (pin_E3)
+#define MICROPY_HW_FMC_D13      (pin_B0)
+#define MICROPY_HW_FMC_D14      (pin_B6)
+#define MICROPY_HW_FMC_D15      (pin_B7)
 
 /******************************************************************************/
 // Bootloader configuration
@@ -190,13 +263,16 @@
 
 /******************************************************************************/
 // Function and variable declarations
+/******************************************************************************/
+
 
 extern const struct _mp_spiflash_config_t spiflash_config;
-extern struct _spi_bdev_t spi_bdev;
+extern struct _spi_bdev_t spi_bdev; // 🔥 اصلاح نهایی: دقیقا مثل برد 4P
 
 void mboot_board_early_init(void);
 void mboot_board_entry_init(void);
 
 void board_enter_bootloader(unsigned int n_args, const void *args);
 void board_early_init(void);
+void board_enter_standby(void);
 void board_leave_standby(void);

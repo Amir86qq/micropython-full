@@ -24,10 +24,7 @@
  * THE SOFTWARE.
  */
 
-// This XSPI driver is currently configured to run in 1-line (SPI) mode.
-// It uses the mp_qspi_proto_t QSPI protocol and translates quad-commands
-// into 1-line commands.
-
+// 🔥 این درایور برای فلش‌های Quad SPI (4 خطی) مانند W25Q256 تنظیم شده است.
 #include <string.h>
 #include "py/mperrno.h"
 #include "py/mphal.h"
@@ -40,13 +37,10 @@
 #endif
 
 #ifndef MICROPY_HW_XSPI_CS_HIGH_CYCLES
-#define MICROPY_HW_XSPI_CS_HIGH_CYCLES (2) // nCS stays high for 4 cycles
+#define MICROPY_HW_XSPI_CS_HIGH_CYCLES (2)
 #endif
 
-// Currently hard-coded to use XSPI2 instance.
 #define XSPIx (XSPI2)
-
-// For XSPI2, PN0 through PN12.
 #define XSPI2_AF (9)
 
 typedef struct _xspi_flash_t {
@@ -64,11 +58,7 @@ const xspi_flash_t xspi_flash2 = {
     .xip_base = 0x70000000,
 };
 
-static bool xspi_dtr_enabled = false;
-
 #ifdef pyb_pin_FLASH_RESET
-// Can't rely on SysTick being available, so use a busy loop for delays.
-// The timing here is approximate and assumes a CPU frequency of 800MHz.
 static void xspi_delay_us(unsigned int us) {
     while (us--) {
         for (unsigned int i = 0; i < 800; ++i) {
@@ -83,27 +73,22 @@ static inline void mp_hal_pin_config_alt_speed(mp_hal_pin_obj_t pin, uint32_t pu
     mp_hal_pin_config_speed(pin, speed);
 }
 
+// 🔥 پروتوتایپ‌های لازم برای جلوگیری از خطای Implicit Declaration
 static int xspi_read_111_ext(uint8_t cmd, bool addr_enabled, uint32_t addr, size_t len, uint8_t *dest);
 static int xspi_write_111_ext(uint8_t cmd, bool addr_enabled, uint32_t addr, size_t len, const uint8_t *src);
-static int xspi_read_888_dtr_ext(uint16_t cmd, bool addr_enabled, uint32_t addr, uint32_t num_dummy, size_t len, uint8_t *dest);
-static int xspi_write_888_dtr_ext(uint16_t cmd, bool addr_enabled, uint32_t addr, size_t len, const uint8_t *src);
-static void xspi_memory_map_111(void);
-static void xspi_memory_map_888(void);
+static void xspi_memory_map_quad(void);
 static void xspi_memory_map_exit(void);
 
 void xspi_init(void) {
-    // Configure XSPI pins.
+    // 🔥 پیکربندی پین‌ها فقط برای حالت 4 خطی (Quad)
     mp_hal_pin_config_alt_speed(pyb_pin_XSPIM_P2_CS, MP_HAL_PIN_PULL_NONE, XSPI2_AF, MP_HAL_PIN_SPEED_VERY_HIGH);
     mp_hal_pin_config_alt_speed(pyb_pin_XSPIM_P2_SCK, MP_HAL_PIN_PULL_NONE, XSPI2_AF, MP_HAL_PIN_SPEED_VERY_HIGH);
-    mp_hal_pin_config_alt_speed(pyb_pin_XSPIM_P2_DQS, MP_HAL_PIN_PULL_NONE, XSPI2_AF, MP_HAL_PIN_SPEED_VERY_HIGH);
     mp_hal_pin_config_alt_speed(pyb_pin_XSPIM_P2_IO0, MP_HAL_PIN_PULL_NONE, XSPI2_AF, MP_HAL_PIN_SPEED_VERY_HIGH);
     mp_hal_pin_config_alt_speed(pyb_pin_XSPIM_P2_IO1, MP_HAL_PIN_PULL_NONE, XSPI2_AF, MP_HAL_PIN_SPEED_VERY_HIGH);
     mp_hal_pin_config_alt_speed(pyb_pin_XSPIM_P2_IO2, MP_HAL_PIN_PULL_NONE, XSPI2_AF, MP_HAL_PIN_SPEED_VERY_HIGH);
     mp_hal_pin_config_alt_speed(pyb_pin_XSPIM_P2_IO3, MP_HAL_PIN_PULL_NONE, XSPI2_AF, MP_HAL_PIN_SPEED_VERY_HIGH);
-    mp_hal_pin_config_alt_speed(pyb_pin_XSPIM_P2_IO4, MP_HAL_PIN_PULL_NONE, XSPI2_AF, MP_HAL_PIN_SPEED_VERY_HIGH);
-    mp_hal_pin_config_alt_speed(pyb_pin_XSPIM_P2_IO5, MP_HAL_PIN_PULL_NONE, XSPI2_AF, MP_HAL_PIN_SPEED_VERY_HIGH);
-    mp_hal_pin_config_alt_speed(pyb_pin_XSPIM_P2_IO6, MP_HAL_PIN_PULL_NONE, XSPI2_AF, MP_HAL_PIN_SPEED_VERY_HIGH);
-    mp_hal_pin_config_alt_speed(pyb_pin_XSPIM_P2_IO7, MP_HAL_PIN_PULL_NONE, XSPI2_AF, MP_HAL_PIN_SPEED_VERY_HIGH);
+    
+    // 🔥 پین‌های DQS و IO4 تا IO7 مربوط به فلش‌های Octal هستند و حذف/کامنت شده‌اند.
 
     LL_AHB5_GRP1_ForceReset(LL_AHB5_GRP1_PERIPH_XSPIM);
     LL_AHB5_GRP1_ForceReset(LL_AHB5_GRP1_PERIPH_XSPI1);
@@ -122,59 +107,40 @@ void xspi_init(void) {
     LL_AHB5_GRP1_EnableClock(LL_AHB5_GRP1_PERIPH_XSPI1);
     LL_AHB5_GRP1_EnableClock(LL_AHB5_GRP1_PERIPH_XSPI2);
 
-    // Configure XSPIM in direct mode.
     XSPI1->CR &= ~XSPI_CR_EN;
     XSPI2->CR &= ~XSPI_CR_EN;
     XSPIM->CR = 0;
 
-    // Configure the XSPIx peripheral.
-
     XSPIx->CR =
-        3 << XSPI_CR_FTHRES_Pos // 4 byte must be available to read/write
-            | 0 << XSPI_CR_MSEL_Pos // FLASH 0 selected
-            | 0 << XSPI_CR_CSSEL_Pos // use NCS1 as chip select
-            | 0 << XSPI_CR_DMM_Pos // dual-memory mode disabled
-            | 1 << XSPI_CR_TCEN_Pos // time-out counter enabled
-            | 0 << XSPI_CR_DMAEN_Pos // DMA disabled
-            | 0 << XSPI_CR_ABORT_Pos // no abort request
-            | 0 << XSPI_CR_EN_Pos // disabled
-    ;
+        3 << XSPI_CR_FTHRES_Pos
+            | 0 << XSPI_CR_MSEL_Pos
+            | 0 << XSPI_CR_CSSEL_Pos
+            | 0 << XSPI_CR_DMM_Pos
+            | 1 << XSPI_CR_TCEN_Pos
+            | 0 << XSPI_CR_DMAEN_Pos
+            | 0 << XSPI_CR_ABORT_Pos
+            | 0 << XSPI_CR_EN_Pos;
 
     XSPIx->DCR1 =
-        1 << XSPI_DCR1_MTYP_Pos // Macronix mode
+        0 << XSPI_DCR1_MTYP_Pos // 🔥 تغییر: نوع حافظه به Standard تغییر یافت (برای فلش W25Q256)
             | (MICROPY_HW_XSPIFLASH_SIZE_BITS_LOG2 - 3 - 1) << XSPI_DCR1_DEVSIZE_Pos
             | (MICROPY_HW_XSPI_CS_HIGH_CYCLES - 1) << XSPI_DCR1_CSHT_Pos
-            | 0 << XSPI_DCR1_FRCK_Pos // CLK is not free running
-            | 0 << XSPI_DCR1_CKMODE_Pos // CLK idles at low state
-    ;
+            | 0 << XSPI_DCR1_FRCK_Pos
+            | 0 << XSPI_DCR1_CKMODE_Pos;
 
-    XSPIx->DCR2 =
-        0 << XSPI_DCR2_WRAPSIZE_Pos // separate wrap reads are not supported by the memory
-            | (MICROPY_HW_XSPI_PRESCALER - 1) << XSPI_DCR2_PRESCALER_Pos
-    ;
-
-    XSPIx->DCR3 =
-        0
-        // 10 << XSPI_DCR3_CSBOUND_Pos // transaction boundary at 1024
-    ;
-
-    XSPIx->DCR4 =
-        0 << XSPI_DCR4_REFRESH_Pos // refresh disabled (it's non-volatile memory)
-    ;
-
+    XSPIx->DCR2 = 0 << XSPI_DCR2_WRAPSIZE_Pos | (MICROPY_HW_XSPI_PRESCALER - 1) << XSPI_DCR2_PRESCALER_Pos;
+    XSPIx->DCR3 = 0;
+    XSPIx->DCR4 = 0;
     XSPIx->TCR = 0;
 
-    // Enable the XSPI peripheral.
     XSPIx->CR |= XSPI_CR_EN;
 
-    // XSPIM init
     XSPI1->CR &= ~(1 << XSPI_CR_EN_Pos);
     XSPI2->CR &= ~(1 << XSPI_CR_EN_Pos);
-    XSPIM->CR = 0; // can also be (1 << 4) to pass through CS signal
+    XSPIM->CR = 0;
     XSPIx->CR |= 1 << XSPI_CR_EN_Pos;
 
     #ifdef pyb_pin_FLASH_RESET
-    // Reset SPI flash to make sure it's in a known state (SPI mode).
     mp_hal_pin_output(pyb_pin_FLASH_RESET);
     mp_hal_pin_low(pyb_pin_FLASH_RESET);
     xspi_delay_us(1000);
@@ -182,14 +148,18 @@ void xspi_init(void) {
     xspi_delay_us(10000);
     #endif
 
-    // Enable memory-mapped mode.
-    // Can select either SPI or DTR mode.
-    if (1) {
-        xspi_switch_to_dtr();
-        xspi_memory_map_888();
-    } else {
-        xspi_memory_map_111();
-    }
+    // 🔥 فعال‌سازی حالت آدرس‌دهی 4 بایتی (EN4B) برای فلش 32 مگابایتی
+    xspi_write_111_ext(0x06, false, 0, 0, NULL); // WREN
+    xspi_write_111_ext(0xB7, false, 0, 0, NULL); // EN4B
+
+    // 🔥 فعال‌سازی بیت QE (Quad Enable) در رجیستر وضعیت 2 فلش
+    // این کار باعث می‌شود فلش به حالت Quad SPI وارد شود.
+    xspi_write_111_ext(0x06, false, 0, 0, NULL); // WREN
+    uint8_t sr2 = 0x02; // QE bit = 1
+    xspi_write_111_ext(0x31, false, 0, 1, &sr2); // Write Status Register 2
+
+    // 🔥 ورود به حالت Memory-Mapped در پروتکل Quad
+    xspi_memory_map_quad();
 }
 
 uint32_t xspi_get_xip_base(const xspi_flash_t *self) {
@@ -200,39 +170,22 @@ bool xspi_is_valid_addr(const xspi_flash_t *self, uint32_t addr) {
     return self->xip_base <= addr && addr < self->xip_base + 256 * 1024 * 1024;
 }
 
+// تابع خواندن در حالت تک‌خطی (مورد نیاز برای خواندن رجیسترها و هندل کردن دستورات)
 static int xspi_read_111_ext(uint8_t cmd, bool addr_enabled, uint32_t addr, size_t len, uint8_t *dest) {
     uint32_t admode = addr_enabled ? 1 : 0;
-    XSPIx->CR = (XSPIx->CR & ~XSPI_CR_FMODE_Msk) | 1 << XSPI_CR_FMODE_Pos; // indirect read mode
+    XSPIx->CR = (XSPIx->CR & ~XSPI_CR_FMODE_Msk) | 1 << XSPI_CR_FMODE_Pos;
     XSPIx->CCR =
-        1 << XSPI_CCR_DMODE_Pos // data on 1 line
-            | 3 << XSPI_CCR_ADSIZE_Pos // 32-bit address size
-            | admode << XSPI_CCR_ADMODE_Pos // address on 1 line, or disabled
-            | 1 << XSPI_CCR_IMODE_Pos // instruction on 1 line
-    ;
-    XSPIx->TCR = 0 << XSPI_TCR_DCYC_Pos; // 0 dummy cycles
-    XSPIx->DLR = len - 1; // number of bytes to read
-    XSPIx->IR = cmd; // read opcode (triggers the start of the transaction if address disabled)
+        1 << XSPI_CCR_DMODE_Pos
+            | 3 << XSPI_CCR_ADSIZE_Pos
+            | admode << XSPI_CCR_ADMODE_Pos
+            | 1 << XSPI_CCR_IMODE_Pos;
+    XSPIx->TCR = 0;
+    XSPIx->DLR = len - 1;
+    XSPIx->IR = cmd;
     if (addr_enabled) {
-        XSPIx->AR = addr; // triggers the start of the transaction
+        XSPIx->AR = addr;
     }
 
-    #if 0 // untested code
-    // Read in the data 4 bytes at a time if dest is aligned.
-    if (((uintptr_t)dest & 3) == 0) {
-        while (len >= 4) {
-            while (!(XSPIx->SR & XSPI_SR_FTF)) {
-                if (XSPIx->SR & XSPI_SR_TEF) {
-                    return -MP_EIO;
-                }
-            }
-            *(uint32_t *)dest = XSPIx->DR;
-            dest += 4;
-            len -= 4;
-        }
-    }
-    #endif
-
-    // Read in data 1 byte at a time.
     while (len--) {
         while (!((XSPIx->SR >> XSPI_SR_FLEVEL_Pos) & 0x3f)) {
             if (XSPIx->SR & XSPI_SR_TEF) {
@@ -241,37 +194,30 @@ static int xspi_read_111_ext(uint8_t cmd, bool addr_enabled, uint32_t addr, size
         }
         *dest++ = *(volatile uint8_t *)&XSPIx->DR;
     }
-
-    XSPIx->FCR = XSPI_FCR_CTCF; // clear TC flag
-
+    XSPIx->FCR = XSPI_FCR_CTCF;
     return 0;
 }
 
+// تابع نوشتن در حالت تک‌خطی
 static int xspi_write_111_ext(uint8_t cmd, bool addr_enabled, uint32_t addr, size_t len, const uint8_t *src) {
     uint32_t dmode = len == 0 ? 0 : 1;
     uint32_t admode = addr_enabled ? 1 : 0;
 
-    // Configure and start the transfer.
-    // Transfer starts with IR write if no address or data, with AR write if no data,
-    // otherwise with DR write.
-
-    XSPIx->CR = (XSPIx->CR & ~XSPI_CR_FMODE_Msk) | 0 << XSPI_CR_FMODE_Pos; // indirect write mode
+    XSPIx->CR = (XSPIx->CR & ~XSPI_CR_FMODE_Msk) | 0 << XSPI_CR_FMODE_Pos;
     XSPIx->CCR =
-        dmode << XSPI_CCR_DMODE_Pos // data on 1 line, or disabled
-            | 3 << XSPI_CCR_ADSIZE_Pos // 32-bit address size
-            | admode << XSPI_CCR_ADMODE_Pos // address on 1 line, or disabled
-            | 1 << XSPI_CCR_IMODE_Pos // instruction on 1 line
-    ;
-    XSPIx->TCR = 0 << XSPI_TCR_DCYC_Pos; // 0 dummy cycles
+        dmode << XSPI_CCR_DMODE_Pos
+            | 3 << XSPI_CCR_ADSIZE_Pos
+            | admode << XSPI_CCR_ADMODE_Pos
+            | 1 << XSPI_CCR_IMODE_Pos;
+    XSPIx->TCR = 0;
     if (len != 0) {
         XSPIx->DLR = len - 1;
     }
-    XSPIx->IR = cmd; // write opcode
+    XSPIx->IR = cmd;
     if (addr_enabled) {
-        XSPIx->AR = addr; // address
+        XSPIx->AR = addr;
     }
 
-    // Write out the data one byte at a time
     while (len--) {
         while (!(XSPIx->SR & XSPI_SR_FTF)) {
             if (XSPIx->SR & XSPI_SR_TEF) {
@@ -281,226 +227,61 @@ static int xspi_write_111_ext(uint8_t cmd, bool addr_enabled, uint32_t addr, siz
         *(volatile uint8_t *)&XSPIx->DR = *src++;
     }
 
-    // Wait for write to finish
     while (!(XSPIx->SR & XSPI_SR_TCF)) {
         if (XSPIx->SR & XSPI_SR_TEF) {
             return -MP_EIO;
         }
     }
 
-    XSPIx->FCR = XSPI_FCR_CTCF; // clear TC flag
-
-    // Wait for peripheral to return to idle.
+    XSPIx->FCR = XSPI_FCR_CTCF;
     while (XSPIx->SR & XSPI_SR_BUSY) {
     }
-
     return 0;
 }
 
-static int xspi_read_888_dtr_ext(uint16_t cmd, bool addr_enabled, uint32_t addr, uint32_t num_dummy, size_t len, uint8_t *dest) {
-    uint32_t admode = addr_enabled ? 4 : 0;
-
-    // Configure and start the transfer.
-    // Transfer starts with IR write if no address, otherwise with AR write.
-
-    XSPIx->CR = (XSPIx->CR & ~XSPI_CR_FMODE_Msk) | 1 << XSPI_CR_FMODE_Pos; // indirect read mode
+// 🔥 پیکربندی دقیق حالت Memory-Mapped Quad برای W25Q256
+static void xspi_memory_map_quad(void) {
     XSPIx->CCR =
-        1 << XSPI_CCR_DQSE_Pos // DQS enabled
-            | 1 << XSPI_CCR_DDTR_Pos // data DTR enabled
-            | 4 << XSPI_CCR_DMODE_Pos // data on 8 lines
-            | 3 << XSPI_CCR_ADSIZE_Pos // 32-bit address size
-            | 1 << XSPI_CCR_ADDTR_Pos // address DTR enabled
-            | admode << XSPI_CCR_ADMODE_Pos // address on 8 lines, or disabled
-            | 1 << XSPI_CCR_ISIZE_Pos // 16-bit instruction
-            | 1 << XSPI_CCR_IDTR_Pos // instruction DTR enabled
-            | 4 << XSPI_CCR_IMODE_Pos // instruction on 8 lines
-    ;
-    XSPIx->TCR = num_dummy << XSPI_TCR_DCYC_Pos; // N dummy cycles
-    XSPIx->DLR = len - 1;
-    XSPIx->IR = cmd; // read opcode
-    if (addr_enabled) {
-        XSPIx->AR = addr; // address
-    }
+        0 << XSPI_CCR_DQSE_Pos      // W25Q256 پین DQS ندارد، غیرفعال است
+            | 0 << XSPI_CCR_DDTR_Pos    // داده‌ها DTR نیستند
+            | 4 << XSPI_CCR_DMODE_Pos   // داده‌ها روی 4 خط (Quad)
+            | 3 << XSPI_CCR_ADSIZE_Pos  // آدرس 32 بیتی
+            | 0 << XSPI_CCR_ADDTR_Pos   // آدرس DTR نیست
+            | 4 << XSPI_CCR_ADMODE_Pos  // آدرس روی 4 خط (Quad)
+            | 0 << XSPI_CCR_ISIZE_Pos   // 🔥 اصلاح شد: دستور 8 بیتی است (مقدار 0)
+            | 0 << XSPI_CCR_IDTR_Pos    // دستور DTR نیست
+            | 1 << XSPI_CCR_IMODE_Pos;  // 🔥 اصلاح شد: دستور روی 1 خط فرستاده می‌شود
 
-    // Read in data 1 byte at a time.
-    while (len--) {
-        while (!((XSPIx->SR >> XSPI_SR_FLEVEL_Pos) & 0x3f)) {
-            if (XSPIx->SR & XSPI_SR_TEF) {
-                return -MP_EIO;
-            }
-        }
-        *dest++ = *(volatile uint8_t *)&XSPIx->DR;
-    }
+    XSPIx->TCR = 6 << XSPI_TCR_DCYC_Pos; // 6 سیکل Dummy برای دستور 0xEB
+    XSPIx->IR = 0xEB;                    // دستور Fast Read Quad I/O
+    XSPIx->LPTR = 1024;                  // Timeout
 
-    XSPIx->FCR = XSPI_FCR_CTCF; // clear TC flag
-
-    return 0;
-}
-
-static int xspi_write_888_dtr_ext(uint16_t cmd, bool addr_enabled, uint32_t addr, size_t len, const uint8_t *src) {
-    uint32_t dmode = len == 0 ? 0 : 4;
-    uint32_t admode = addr_enabled ? 4 : 0;
-
-    // Configure and start the transfer.
-    // Transfer starts with IR write if no address or data, with AR write if no data,
-    // otherwise with DR write.
-
-    XSPIx->CR = (XSPIx->CR & ~XSPI_CR_FMODE_Msk) | 0 << XSPI_CR_FMODE_Pos; // indirect write mode
-    XSPIx->CCR =
-        1 << XSPI_CCR_DDTR_Pos // data DTR enabled
-            | dmode << XSPI_CCR_DMODE_Pos // data on 8 lines, or disabled
-            | 3 << XSPI_CCR_ADSIZE_Pos // 32-bit address size
-            | 1 << XSPI_CCR_ADDTR_Pos // address DTR enabled
-            | admode << XSPI_CCR_ADMODE_Pos // address on 8 lines, or disabled
-            | 1 << XSPI_CCR_ISIZE_Pos // 16-bit instruction
-            | 1 << XSPI_CCR_IDTR_Pos // instruction DTR enabled
-            | 4 << XSPI_CCR_IMODE_Pos // instruction on 8 lines
-    ;
-    XSPIx->TCR = 0 << XSPI_TCR_DCYC_Pos; // 0 dummy cycles
-    if (len != 0) {
-        XSPIx->DLR = len - 1;
-    }
-    XSPIx->IR = cmd; // write opcode
-    if (addr_enabled) {
-        XSPIx->AR = addr; // address
-    }
-
-    // Write out the data one byte at a time
-    while (len--) {
-        while (!(XSPIx->SR & XSPI_SR_FTF)) {
-            if (XSPIx->SR & XSPI_SR_TEF) {
-                return -MP_EIO;
-            }
-        }
-        *(volatile uint8_t *)&XSPIx->DR = *src++;
-    }
-
-    // Wait for write to finish
-    while (!(XSPIx->SR & XSPI_SR_TCF)) {
-        if (XSPIx->SR & XSPI_SR_TEF) {
-            return -MP_EIO;
-        }
-    }
-
-    XSPIx->FCR = XSPI_FCR_CTCF; // clear TC flag
-
-    // Wait for peripheral to return to idle.
-    while (XSPIx->SR & XSPI_SR_BUSY) {
-    }
-
-    return 0;
-}
-
-static void xspi_memory_map_111(void) {
-    XSPIx->CCR =
-        1 << XSPI_CCR_DMODE_Pos // data on 1 line
-            | 3 << XSPI_CCR_ADSIZE_Pos // 32-bit address
-            | 1 << XSPI_CCR_ADMODE_Pos // address on 1 line
-            | 1 << XSPI_CCR_IMODE_Pos // instruction on 1 line
-    ;
-
-    XSPIx->TCR = 0 << XSPI_TCR_DCYC_Pos; // no dummy cycles
-    XSPIx->IR = 0x13; // READ4B
-    XSPIx->LPTR = 1024; // timeout period in number of CLK cycles
-
-    // Enable the XSPI peripheral in memory-mapped mode.
-    XSPIx->CR = (XSPIx->CR & ~XSPI_CR_FMODE_Msk) | 3 << XSPI_CR_FMODE_Pos;
-}
-
-static void xspi_memory_map_888(void) {
-    XSPIx->CCR =
-        1 << XSPI_CCR_DQSE_Pos // DQS enabled
-            | 1 << XSPI_CCR_DDTR_Pos // data DTR enabled
-            | 4 << XSPI_CCR_DMODE_Pos // data on 8 lines
-            | 3 << XSPI_CCR_ADSIZE_Pos // 32-bit address
-            | 1 << XSPI_CCR_ADDTR_Pos // address DTR enabled
-            | 4 << XSPI_CCR_ADMODE_Pos // address on 8 lines
-            | 1 << XSPI_CCR_ISIZE_Pos // 16-bit instruction
-            | 1 << XSPI_CCR_IDTR_Pos // instruction DTR enabled
-            | 4 << XSPI_CCR_IMODE_Pos // instruction on 8 lines
-    ;
-
-    XSPIx->TCR = 20 << XSPI_TCR_DCYC_Pos; // 20 dummy cycles for reading (minimum, flash may insert more by holding DQS low)
-    XSPIx->IR = 0xee11; // octal DTR read mode (8DTRD)
-    XSPIx->LPTR = 1024; // timeout period in number of CLK cycles
-
-    // Enable the XSPI peripheral in memory-mapped mode.
+    // فعال‌سازی Memory-Mapped Mode
     XSPIx->CR = (XSPIx->CR & ~XSPI_CR_FMODE_Msk) | 3 << XSPI_CR_FMODE_Pos;
 }
 
 static void xspi_memory_map_exit(void) {
-    // Abort any ongoing transfer if peripheral is busy.
     if (XSPIx->SR & XSPI_SR_BUSY) {
         XSPIx->CR |= XSPI_CR_ABORT;
         while (!(XSPIx->SR & XSPI_SR_TCF)) {
         }
-        XSPIx->FCR = XSPI_FCR_CTCF; // clear TC flag
+        XSPIx->FCR = XSPI_FCR_CTCF;
         while (XSPIx->SR & XSPI_SR_BUSY) {
         }
     }
-    XSPIx->CR = (XSPIx->CR & ~XSPI_CR_FMODE_Msk) | 0 << XSPI_CR_FMODE_Pos; // indirect write mode
-}
-
-void xspi_switch_to_dtr(void) {
-    uint8_t buf[4];
-
-    // WREN.
-    xspi_write_111_ext(0x06, false, 0, 0, NULL);
-
-    // Wait WEL=1, with small timeout.
-    for (unsigned int i = 0; i < 100; ++i) {
-        xspi_read_111_ext(0x05, false, 0, 1, buf);
-        if (buf[0] & 2) {
-            break;
-        }
-    }
-
-    // Switch to DOPI DTR mode.
-    buf[0] = 2;
-    xspi_write_111_ext(0x72, true, 0x00000000, 1, buf);
-
-    xspi_dtr_enabled = true;
-}
-
-void xspi_switch_to_spi(void) {
-    uint8_t buf[4];
-
-    // WREN.
-    xspi_write_888_dtr_ext(0x06f9, false, 0, 0, NULL);
-
-    // Wait WEL=1, with small timeout.
-    for (unsigned int i = 0; i < 100; ++i) {
-        xspi_read_111_ext(0x05, false, 0, 1, buf);
-        if (buf[0] & 2) {
-            break;
-        }
-    }
-
-    // Switch to SPI mode.
-    buf[0] = 0;
-    buf[1] = 0;
-    xspi_write_888_dtr_ext(0x728d, true, 0x00000000, 2, buf);
-
-    xspi_dtr_enabled = false;
+    XSPIx->CR = (XSPIx->CR & ~XSPI_CR_FMODE_Msk) | 0 << XSPI_CR_FMODE_Pos;
 }
 
 static int xspi_ioctl(void *self_in, uint32_t cmd, uintptr_t arg) {
     xspi_flash_t *self = self_in;
     switch (cmd) {
         case MP_QSPI_IOCTL_INIT:
-            // XSPI must be manually initialise by calling `xspi_init()` at boot.
-            // Here, just determine if it's in SPI or DTR mode.
-            xspi_dtr_enabled = XSPIx->IR == 0xee11;
             break;
         case MP_QSPI_IOCTL_BUS_ACQUIRE:
             xspi_memory_map_exit();
             break;
         case MP_QSPI_IOCTL_BUS_RELEASE:
-            if (xspi_dtr_enabled) {
-                xspi_memory_map_888();
-            } else {
-                xspi_memory_map_111();
-            }
+            xspi_memory_map_quad(); // 🔥 بازگشت به حالت Quad
             break;
         case MP_QSPI_IOCTL_MEMORY_MODIFIED: {
             uintptr_t *addr_len = (uintptr_t *)arg;
@@ -511,73 +292,24 @@ static int xspi_ioctl(void *self_in, uint32_t cmd, uintptr_t arg) {
             break;
         }
     }
-    return 0; // success
+    return 0;
 }
 
-// These commands may be passed to this function.
-#define CMD_WREN        (0x06)
-#define CMD_RSTEN       (0x66)
-#define CMD_RESET       (0x99)
-#define CMD_SLEEP       (0xb9)
-#define CMD_AWAKE       (0xab)
 static int xspi_write_cmd_data(void *self_in, uint8_t cmd, size_t len, uint32_t data) {
-    if (xspi_dtr_enabled) {
-        uint16_t cmd16 = 0;
-        if (cmd == CMD_WREN) {
-            cmd16 = 0x06f9;
-        } else if (cmd == CMD_SLEEP) {
-            cmd16 = 0xb946;
-        } else if (cmd == CMD_AWAKE) {
-            cmd16 = 0xab54;
-        }
-        return xspi_write_888_dtr_ext(cmd16, false, 0, len, (const uint8_t *)&data);
-    }
     return xspi_write_111_ext(cmd, false, 0, len, (const uint8_t *)&data);
 }
 
-// These commands may be passed to this function.
-#define CMD_WRITE       (0x02)
-#define CMD_WRITE_32    (0x12)
-#define CMD_SEC_ERASE   (0x20)
-#define CMD_SEC_ERASE_32 (0x21)
 static int xspi_write_cmd_addr_data(void *self_in, uint8_t cmd, uint32_t addr, size_t len, const uint8_t *src) {
-    // Convert 24-bit address commands to 32-bit address commands.
-    if (cmd == CMD_WRITE) {
-        cmd = CMD_WRITE_32;
-    } else if (cmd == CMD_SEC_ERASE) {
-        cmd = CMD_SEC_ERASE_32;
-    }
-    if (xspi_dtr_enabled) {
-        uint16_t cmd16 = 0;
-        if (cmd == CMD_WRITE_32) {
-            cmd16 = 0x12ed;
-        } else if (cmd == CMD_SEC_ERASE_32) {
-            cmd16 = 0x21de;
-        }
-        return xspi_write_888_dtr_ext(cmd16, true, addr, len, src);
+    // 🔥 تبدیل دستورات به حالت آدرس‌دهی 4 بایتی (چون در EN4B هستیم)
+    if (cmd == 0x02) { // Page Program
+        cmd = 0x12;    // 4-Byte Page Program
+    } else if (cmd == 0x20) { // Sector Erase
+        cmd = 0x21;    // 4-Byte Sector Erase
     }
     return xspi_write_111_ext(cmd, true, addr, len, src);
 }
 
-// These commands may be passed to this function.
-#define CMD_RDSR        (0x05)
-#define CMD_RD_DEVID    (0x9f)
 static int xspi_read_cmd(void *self_in, uint8_t cmd, size_t len, uint32_t *dest) {
-    (void)self_in;
-    if (xspi_dtr_enabled) {
-        uint16_t cmd16 = 0;
-        uint32_t num_dummy = 0;
-        if (cmd == CMD_RDSR) {
-            cmd16 = 0x05fa;
-            num_dummy = 4;
-            len = 2;
-        } else if (cmd == CMD_RD_DEVID) {
-            // TODO this doesn't really work, because result is in STR format.
-            cmd16 = 0x9f60;
-            num_dummy = 4;
-        }
-        return xspi_read_888_dtr_ext(cmd16, true, 0, num_dummy, len, (uint8_t *)dest);
-    }
     return xspi_read_111_ext(cmd, false, 0, len, (uint8_t *)dest);
 }
 
@@ -592,7 +324,7 @@ const mp_qspi_proto_t xspi_proto = {
     .write_cmd_data = xspi_write_cmd_data,
     .write_cmd_addr_data = xspi_write_cmd_addr_data,
     .read_cmd = xspi_read_cmd,
-    .read_cmd_qaddr_qdata = NULL, // unused because .direct_read is set below, and caching is disabled
+    .read_cmd_qaddr_qdata = NULL,
     .direct_read = xspi_direct_read,
 };
 
