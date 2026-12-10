@@ -218,9 +218,9 @@ static void sdram_init_seq(FMC_SDRAM_TypeDef *hsdram, FMC_SDRAM_CommandTypeDef *
     #define REFRESH_COUNT (MICROPY_HW_SDRAM_REFRESH_RATE * MICROPY_HW_SDRAM_FREQUENCY_KHZ / MICROPY_HW_SDRAM_REFRESH_CYCLES - 20)
     FMC_SDRAM_ProgramRefreshRate(hsdram, REFRESH_COUNT);
 
-    // N6 MPU Configuration (using MPU_CONFIG_UNCACHED which is defined for N6)
+    // N6 MPU Configuration
     uint32_t irq_state = mpu_config_start();
-    mpu_config_region(MPU_REGION_SDRAM1, SDRAM_START_ADDRESS, MPU_CONFIG_UNCACHED(SDRAM_MPU_REGION_SIZE));
+    mpu_config_region(MPU_REGION_DMA_UNCACHED_1, SDRAM_START_ADDRESS, SDRAM_MPU_REGION_SIZE);
     mpu_config_end(irq_state);
 }
 
