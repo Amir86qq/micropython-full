@@ -27,6 +27,7 @@
 #include "py/mphal.h"
 #include "boardctrl.h"
 #include "xspi.h"
+#include "sdram.h"
 
 // Note: BSEC and 1.8V fuse programming removed for 3.3V W25Q256 flash support.
 #define OMV_BOOT_MAGIC_ADDR     (0x3401FFFCU)
