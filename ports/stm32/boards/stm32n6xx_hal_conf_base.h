@@ -85,6 +85,8 @@
 #define HAL_USART_MODULE_ENABLED
 #define HAL_WWDG_MODULE_ENABLED
 #define HAL_XSPI_MODULE_ENABLED
+//
+#define USE_FULL_LL_DRIVER
 
 // Oscillator values in Hz
 #define HSI_VALUE (64000000UL)
@@ -207,6 +209,7 @@
 #include "stm32n6xx_ll_pwr.h"
 #include "stm32n6xx_ll_rtc.h"
 #include "stm32n6xx_ll_usart.h"
+
 
 // HAL parameter assertions are disabled
 #define assert_param(expr) ((void)0)
