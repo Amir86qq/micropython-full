@@ -25,6 +25,7 @@
  */
 
 #include "storage.h"
+#include "sdram.h"
 #include "xspi.h"
 
 #if MICROPY_HW_SPIFLASH_ENABLE_CACHE
