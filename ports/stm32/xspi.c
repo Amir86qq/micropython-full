@@ -252,7 +252,7 @@ static void xspi_memory_map_quad(void) {
             | 0 << XSPI_CCR_IDTR_Pos    // دستور DTR نیست
             | 1 << XSPI_CCR_IMODE_Pos;  // 🔥 اصلاح شد: دستور روی 1 خط فرستاده می‌شود
 
-    XSPIx->TCR = 6 << XSPI_TCR_DCYC_Pos; // 6 سیکل Dummy برای دستور 0xEB
+    XSPIx->TCR = 4 << XSPI_TCR_DCYC_Pos; //  سیکل Dummy برای دستور 0xEB
     XSPIx->IR = 0xEB;                    // دستور Fast Read Quad I/O
     XSPIx->LPTR = 1024;                  // Timeout
 
