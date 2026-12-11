@@ -118,6 +118,12 @@ INC += -Ilwip_inc
 CFLAGS += $(INC) -Wall -Wpointer-arith -Werror -Wdouble-promotion -Wfloat-conversion -std=gnu99 $(CFLAGS_EXTRA)
 CFLAGS += -fno-inline-small-functions
 CFLAGS += -D$(CMSIS_MCU) -DUSE_FULL_LL_DRIVER
+#test
+# For STM32N6, force-enable the SDRAM HAL module
+ifeq ($(MCU_SERIES),n6)
+CFLAGS += -DHAL_SDRAM_MODULE_ENABLED
+endif
+
 CFLAGS += $(CFLAGS_MCU)
 CFLAGS += $(COPT)
 CFLAGS += -I$(BOARD_DIR)
