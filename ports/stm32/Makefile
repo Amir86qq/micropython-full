@@ -403,6 +403,7 @@ HAL_SRC_C += $(addprefix $(STM32LIB_HAL_BASE)/Src/stm32$(MCU_SERIES)xx_,\
 	hal_sdram.c \
 	hal_dcmi.c \
 	)
+endif
 # For STM32N6, explicitly include the SDRAM HAL driver source.
 ifeq ($(MCU_SERIES),n6)
 HAL_SRC_C += $(addprefix $(STM32LIB_HAL_BASE)/Src/stm32$(MCU_SERIES)xx_,\
