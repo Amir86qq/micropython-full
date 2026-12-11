@@ -223,7 +223,7 @@ static void sdram_init_seq(SDRAM_HandleTypeDef *hsdram, FMC_SDRAM_CommandTypeDef
 
     // N6 MPU Configuration
     uint32_t irq_state = mpu_config_start();
-    mpu_config_region(MPU_REGION_DMA_UNCACHED_1, SDRAM_START_ADDRESS, SDRAM_MPU_REGION_SIZE);
+    mpu_config_region(MPU_REGION_DMA_UNCACHED_1, SDRAM_START_ADDRESS, MICROPY_HW_SDRAM_SIZE);
     mpu_config_end(irq_state);
 }
 
